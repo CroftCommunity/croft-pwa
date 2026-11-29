@@ -27,7 +27,7 @@ const sorted = (rows: readonly (readonly [string, string, string, number])[]): s
 
 describe('judgeReport gives every hand-written case its expected answer', () => {
   it('runs the whole file (a filtered or empty load cannot pass)', () => {
-    expect(fx.cases.length).toBe(65);
+    expect(fx.cases.length).toBe(88);
     expect(Object.keys(registries).sort()).toEqual(['example', 'exmonth', 'exweek']);
   });
 
@@ -96,6 +96,11 @@ describe('parsePeriod accepts only real calendar values', () => {
     expect(parsePeriod('2026-02')).toEqual({ kind: 'month', first: '2026-02-01', last: '2026-02-28' });
     expect(parsePeriod('2024-02')).toEqual({ kind: 'month', first: '2024-02-01', last: '2024-02-29' });
     expect(parsePeriod('2026-12')).toEqual({ kind: 'month', first: '2026-12-01', last: '2026-12-31' });
+    // Years 0000–0099 are real years, not 1900 + year.
+    expect(parsePeriod('0050-01-01')).toEqual({ kind: 'day', first: '0050-01-01', last: '0050-01-01' });
+    expect(parsePeriod('0050-02')).toEqual({ kind: 'month', first: '0050-02-01', last: '0050-02-28' });
+    expect(parsePeriod('0004-02-29')?.kind).toBe('day');
+    expect(parsePeriod('0099-12-31')?.last).toBe('0099-12-31');
   });
 
   it('knows leap days', () => {
@@ -108,7 +113,8 @@ describe('parsePeriod accepts only real calendar values', () => {
   it.each([
     '2026-11-31', '2026-00-10', '2026-13-01', '2026-11-00', '2026-13', '2026-00', '2026-W00',
     '2026-W54', '2027-W53', '2026-W1', '2026-1-01', '2026-11-29T00:00:00Z', ' 2026-11-29',
-    '2026-11-29 ', '26-11-29', '', '2026', 'yesterday',
+    '2026-11-29 ', '26-11-29', '', '2026', 'yesterday', '+2026-11-29', '-2026-11-29',
+    '\uff12\uff10\uff12\uff16-11-29', '2026-W48 ', '+2026-11',
   ])('refuses %j', (bad) => {
     expect(parsePeriod(bad)).toBeNull();
   });

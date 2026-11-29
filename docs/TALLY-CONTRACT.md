@@ -36,12 +36,19 @@ Content-Type: text/plain
 |---|---|
 | `v` | The number 2. |
 | `app` | The app's short name, as in its registry. `^[a-z][a-z0-9-]{1,31}$`. |
-| `period` | One UTC period: a day `YYYY-MM-DD`, an ISO week `YYYY-Www`, or a month `YYYY-MM`. A real calendar value. |
+| `period` | One UTC period: a day `YYYY-MM-DD`, an ISO week `YYYY-Www`, or a month `YYYY-MM`, in ASCII digits at exactly those lengths (no sign, no spaces, no other digits). A real calendar value in any year 0000–9999; year 0050 is real, and merely too old. |
 | `ticket` | 16 random bytes, base64url without padding: `^[A-Za-z0-9_-]{22}$`. Made fresh for each new report; reused unchanged when that same report is retried. Never derived from anything about the device. |
 | `counts` | An object of name → whole number from 1 to 1000. At least one entry. These are counts **not yet confirmed**, never running totals. |
 
 A sender writes whole numbers without a fraction or exponent (`3`, never `3.0`). What a
-receiver does with `3.0` is not specified and no case tests it.
+receiver does with `3.0`, `1e2` or a `v` of `2.0` is not specified, and a receiver may refuse
+it: the Rust receiver does, and a JavaScript one cannot tell `3.0` from `3`.
+
+**The body is UTF-8 JSON text and nothing else.** A byte-order mark before it, anything but
+whitespace after it, or bytes that are not UTF-8 make it malformed. A sender never repeats a
+key; if one is repeated, the last value counts, as it does in every JSON reader in use — so
+a repeated key cannot smuggle a second value past a check, it can only replace the first.
+A body of exactly 65,536 bytes is allowed; one byte more is too large.
 
 No other field is allowed. A report with an extra field is refused, so nothing can ride
 along unseen.
@@ -140,7 +147,7 @@ In this order. "Refuse" means nothing is added.
 | 1 | Body larger than 65,536 bytes | refuse | 413 | `too_large` |
 | 2 | More than 30 reports in the last hour from this address (bucket of 30, refilled one per two minutes) | refuse, client retries later | 429 | `rate` |
 | 3 | Not JSON, not an object, a missing field, an extra field, a field of the wrong JSON type (`v` a number, `app` `period` `ticket` strings, `counts` an object and not an array), `v` not 2 | refuse | 400 | `malformed` |
-| 4 | `app` not known | refuse | 400 | `unknown_app` |
+| 4 | `app` not known: no registry is held under exactly that name | refuse | 400 | `unknown_app` |
 | 5 | `Origin` present and not one of the app's origins | refuse | 403 | `origin` |
 | 6 | The app's `accept` switch is off | answer and discard | 200 | — (`discarded: true`) |
 | 7 | `ticket` wrong shape | refuse | 400 | `ticket` |
@@ -148,8 +155,8 @@ In this order. "Refuse" means nothing is added.
 | 9 | Period's last day is more than 35 days before today (UTC) | refuse for good | 410 | `too_old` |
 | 10 | Period's first day is after tomorrow (UTC) | refuse | 400 | `future` |
 | 11 | `counts` empty, or more than 512 names | refuse | 400 | `names` |
-| 12 | Any name fails the grammar, or any count is not a whole number from 1 to 1000 | refuse | 400 | `count_or_name` |
-| 13 | `ticket` already added | answer, add nothing | 200 | — (`repeat: true`) |
+| 12 | Any name fails the grammar, or any count is not a whole number from 1 to 1000 (a string, `null`, `true`, a list and an object are not) | refuse | 400 | `count_or_name` |
+| 13 | `ticket` already added, under this period or any other | answer, add nothing | 200 | — (`repeat: true`) |
 | 14 | A name is not declared for this app | drop that name, keep the rest | 200 | listed under `dropped.undeclared` |
 | 15 | A name's `expires` is before today (UTC) | drop that name, keep the rest | 200 | listed under `dropped.expired` |
 | 16 | Period is a day and the app's declared grain is week or month | fold the day into its ISO week or its month | 200 | `stored_as` gives the period used |
@@ -228,10 +235,18 @@ by orders of magnitude, a spike in reports from nowhere) and removed with `forge
 
 ## 6. What the receiver keeps
 
-On disk: `(app, period, name) → count`, and per-app counters of what it dropped, refused,
-rate-limited and saw repeated. In memory only: tickets for periods still inside the
-look-back, and the rate limiter's per-address buckets. Never, anywhere: a report, an address,
-a user-agent, or the time a report arrived.
+On disk: `(app, period, name) → count`, and counters of what it added, dropped, refused and
+saw repeated — per app where an app is known, and without one otherwise (a rate-limited
+report is refused before its body is read, so it has no app). In memory only: tickets for
+periods still inside the look-back, and the rate limiter's per-address buckets. Never,
+anywhere: a report, an address, a user-agent, or the time a report arrived.
+
+**So the receiver writes no log line per report.** Every line a service writes is given a
+time by its logger and again by the system journal; "added, app arecipe" on such a line is
+an arrival-time record. What an operator needs is in the counters, which have no time.
+
+A receiver that cannot store a report (its store is busy, or its ticket memory is full)
+answers 503 and remembers nothing; the client keeps the report.
 
 ## 7. The cases file
 
@@ -247,6 +262,7 @@ A program needs no sentence in it to run a case.
 | `cases[].raw` | Instead of `body`: the request body as a literal string. |
 | `cases[].raw_bytes` | Instead of `body`: a body of that many filler bytes (the letter `x`). |
 | `cases[].counts_generated` | With `body`: replace `counts` with `<prefix>1` … `<prefix><count>`, each 1. |
+| `cases[].pad_to_bytes` | With `body`: the JSON text followed by spaces up to exactly that many bytes. |
 | `cases[].state` | The receiver's situation when it differs from the default: `seen_tickets` (tickets already added), `accept` (`false` = the app's switch is off), `rate_limited` (`true` = this address is over its limit). Default: no ticket seen, accept on, under the limit. |
 | `cases[].given`, `expect.why` | For people. Never needed to run the case. |
 | `expect.status`, `expect.reply` | The exact status and reply JSON. |

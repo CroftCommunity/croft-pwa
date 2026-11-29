@@ -60,7 +60,7 @@ registry, this device's counts by day and what became of each, and the exact nex
 
 ## Verified by the gate
 
-- Unit, through the package export: the 65 hand-written contract cases; the ledger's
+- Unit, through the package export: the 88 hand-written contract cases; the ledger's
   operations; both transports against the fixture-driven fake receiver; `createTally` for
   the difference-only rule, two tabs, a lost reply, a receiver that is down, UTC midnight,
   sharing off, storage that refuses writes; 50 seeded interleavings of two tabs over a lossy

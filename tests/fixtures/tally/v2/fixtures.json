@@ -502,6 +502,179 @@
       "body": { "v": 2, "app": "example", "period": "2026-11-29", "ticket": "0000000000000000000000", "counts": { "page_old": 1, "page_zzz": 1, "feature_old": 1, "page_home": 1, "aaa_new": 1 } },
       "expect": { "status": 200, "reply": { "ok": true, "added": 1, "stored_as": "2026-11-29", "dropped": { "undeclared": ["aaa_new", "page_zzz"], "expired": ["feature_old", "page_old"] } },
         "totals": [["example", "2026-11-29", "page_home", 1]], "why": "sent out of order; each dropped list comes back sorted" }
+    },
+    {
+      "id": "refuse-period-with-a-sign",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "body": { "v": 2, "app": "example", "period": "+2026-11-29", "ticket": "1111111111111111111111", "counts": { "page_home": 1 } },
+      "expect": { "status": 400, "reply": { "ok": false, "reason": "period" }, "totals": [], "why": "a period is ASCII digits at fixed lengths; nothing else is a shape" }
+    },
+    {
+      "id": "refuse-period-with-trailing-space",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "body": { "v": 2, "app": "example", "period": "2026-11-29 ", "ticket": "2222222222222222222222", "counts": { "page_home": 1 } },
+      "expect": { "status": 400, "reply": { "ok": false, "reason": "period" }, "totals": [] }
+    },
+    {
+      "id": "refuse-period-in-non-ascii-digits",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "body": { "v": 2, "app": "example", "period": "２０２６-11-29", "ticket": "3333333333333333333333", "counts": { "page_home": 1 } },
+      "expect": { "status": 400, "reply": { "ok": false, "reason": "period" }, "totals": [], "why": "full-width digits are not digits here" }
+    },
+    {
+      "id": "a-real-day-in-year-0050-is-too-old",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "body": { "v": 2, "app": "example", "period": "0050-01-01", "ticket": "4444444444444444444444", "counts": { "page_home": 1 } },
+      "expect": { "status": 410, "reply": { "ok": false, "reason": "too_old" }, "totals": [], "why": "it is a real calendar value, so it is judged by age, not refused as a shape" }
+    },
+    {
+      "id": "a-real-week-in-year-0050-is-too-old",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "body": { "v": 2, "app": "example", "period": "0050-W01", "ticket": "5555555555555555555555", "counts": { "page_home": 1 } },
+      "expect": { "status": 410, "reply": { "ok": false, "reason": "too_old" }, "totals": [] }
+    },
+    {
+      "id": "a-real-month-in-year-0050-is-too-old",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "body": { "v": 2, "app": "example", "period": "0050-01", "ticket": "6666666666666666666666", "counts": { "page_home": 1 } },
+      "expect": { "status": 410, "reply": { "ok": false, "reason": "too_old" }, "totals": [] }
+    },
+    {
+      "id": "refuse-app-named-like-a-built-in-property",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "body": { "v": 2, "app": "constructor", "period": "2026-11-29", "ticket": "7777777777777777777777", "counts": { "page_home": 1 } },
+      "expect": { "status": 400, "reply": { "ok": false, "reason": "unknown_app" }, "totals": [], "why": "an app is known only if it has a registry" }
+    },
+    {
+      "id": "refuse-app-named-proto",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "raw": "{\"v\":2,\"app\":\"__proto__\",\"period\":\"2026-11-29\",\"ticket\":\"8888888888888888888888\",\"counts\":{\"page_home\":1}}",
+      "expect": { "status": 400, "reply": { "ok": false, "reason": "unknown_app" }, "totals": [] }
+    },
+    {
+      "id": "repeat-ticket-under-another-period",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "given": "a report with this ticket was already added, for 2026-11-29",
+      "state": { "seen_tickets": ["9999999999999999999999"] },
+      "body": { "v": 2, "app": "example", "period": "2026-11-28", "ticket": "9999999999999999999999", "counts": { "page_home": 4 } },
+      "expect": { "status": 200, "reply": { "ok": true, "repeat": true }, "totals": [], "why": "a ticket is one report, whatever period it now claims" }
+    },
+    {
+      "id": "refuse-count-null",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "body": { "v": 2, "app": "example", "period": "2026-11-29", "ticket": "A1A1A1A1A1A1A1A1A1A1A1", "counts": { "page_home": null } },
+      "expect": { "status": 400, "reply": { "ok": false, "reason": "count_or_name" }, "totals": [] }
+    },
+    {
+      "id": "refuse-count-true",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "body": { "v": 2, "app": "example", "period": "2026-11-29", "ticket": "B2B2B2B2B2B2B2B2B2B2B2", "counts": { "page_home": true } },
+      "expect": { "status": 400, "reply": { "ok": false, "reason": "count_or_name" }, "totals": [] }
+    },
+    {
+      "id": "refuse-count-as-list",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "body": { "v": 2, "app": "example", "period": "2026-11-29", "ticket": "C3C3C3C3C3C3C3C3C3C3C3", "counts": { "page_home": [1] } },
+      "expect": { "status": 400, "reply": { "ok": false, "reason": "count_or_name" }, "totals": [] }
+    },
+    {
+      "id": "refuse-count-as-object",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "body": { "v": 2, "app": "example", "period": "2026-11-29", "ticket": "D4D4D4D4D4D4D4D4D4D4D4", "counts": { "page_home": { "n": 1 } } },
+      "expect": { "status": 400, "reply": { "ok": false, "reason": "count_or_name" }, "totals": [] }
+    },
+    {
+      "id": "refuse-body-starting-with-a-byte-order-mark",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "raw": "\ufeff{\"v\":2,\"app\":\"example\",\"period\":\"2026-11-29\",\"ticket\":\"E5E5E5E5E5E5E5E5E5E5E5\",\"counts\":{\"page_home\":1}}",
+      "expect": { "status": 400, "reply": { "ok": false, "reason": "malformed" }, "totals": [], "why": "a body is UTF-8 JSON text with nothing before it" }
+    },
+    {
+      "id": "refuse-anything-after-the-json-value",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "raw": "{\"v\":2,\"app\":\"example\",\"period\":\"2026-11-29\",\"ticket\":\"F6F6F6F6F6F6F6F6F6F6F6\",\"counts\":{\"page_home\":1}}{}",
+      "expect": { "status": 400, "reply": { "ok": false, "reason": "malformed" }, "totals": [] }
+    },
+    {
+      "id": "refuse-text-after-the-json-value",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "raw": "{\"v\":2,\"app\":\"example\",\"period\":\"2026-11-29\",\"ticket\":\"G7G7G7G7G7G7G7G7G7G7G7\",\"counts\":{\"page_home\":1}} trailing",
+      "expect": { "status": 400, "reply": { "ok": false, "reason": "malformed" }, "totals": [] }
+    },
+    {
+      "id": "whitespace-around-the-json-value-is-allowed",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "raw": " \n{\"v\":2,\"app\":\"example\",\"period\":\"2026-11-29\",\"ticket\":\"H8H8H8H8H8H8H8H8H8H8H8\",\"counts\":{\"page_home\":1}}\n ",
+      "expect": { "status": 200, "reply": { "ok": true, "added": 1, "stored_as": "2026-11-29", "dropped": { "undeclared": [], "expired": [] } },
+        "totals": [["example", "2026-11-29", "page_home", 1]] }
+    },
+    {
+      "id": "a-repeated-field-takes-its-last-value",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "raw": "{\"v\":1,\"v\":2,\"app\":\"example\",\"period\":\"2026-11-29\",\"ticket\":\"I9I9I9I9I9I9I9I9I9I9I9\",\"counts\":{\"page_home\":1}}",
+      "expect": { "status": 200, "reply": { "ok": true, "added": 1, "stored_as": "2026-11-29", "dropped": { "undeclared": [], "expired": [] } },
+        "totals": [["example", "2026-11-29", "page_home", 1]], "why": "as every JSON reader in use does; a sender never repeats a key" }
+    },
+    {
+      "id": "a-repeated-name-takes-its-last-count",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "raw": "{\"v\":2,\"app\":\"example\",\"period\":\"2026-11-29\",\"ticket\":\"J0J0J0J0J0J0J0J0J0J0J0\",\"counts\":{\"page_home\":1,\"page_home\":2}}",
+      "expect": { "status": 200, "reply": { "ok": true, "added": 1, "stored_as": "2026-11-29", "dropped": { "undeclared": [], "expired": [] } },
+        "totals": [["example", "2026-11-29", "page_home", 2]] }
+    },
+    {
+      "id": "a-repeated-field-whose-last-value-is-wrong-is-refused",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "raw": "{\"v\":2,\"v\":1,\"app\":\"example\",\"period\":\"2026-11-29\",\"ticket\":\"K1K1K1K1K1K1K1K1K1K1K1\",\"counts\":{\"page_home\":1}}",
+      "expect": { "status": 400, "reply": { "ok": false, "reason": "malformed" }, "totals": [] }
+    },
+    {
+      "id": "valid-json-padded-to-exactly-the-size-limit",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "given": "the JSON text is followed by spaces up to exactly 65,536 bytes",
+      "body": { "v": 2, "app": "example", "period": "2026-11-29", "ticket": "L2L2L2L2L2L2L2L2L2L2L2", "counts": { "page_home": 1 } },
+      "pad_to_bytes": 65536,
+      "expect": { "status": 200, "reply": { "ok": true, "added": 1, "stored_as": "2026-11-29", "dropped": { "undeclared": [], "expired": [] } },
+        "totals": [["example", "2026-11-29", "page_home", 1]], "why": "65,536 bytes is allowed" }
+    },
+    {
+      "id": "valid-json-padded-one-byte-over-the-limit",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "given": "the JSON text is followed by spaces up to 65,537 bytes",
+      "body": { "v": 2, "app": "example", "period": "2026-11-29", "ticket": "M3M3M3M3M3M3M3M3M3M3M3", "counts": { "page_home": 1 } },
+      "pad_to_bytes": 65537,
+      "expect": { "status": 413, "reply": { "ok": false, "reason": "too_large" }, "totals": [] }
+    },
+    {
+      "id": "too-large-is-named-before-rate",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "given": "the body is 65,537 bytes and this address is over its limit",
+      "state": { "rate_limited": true },
+      "raw_bytes": 65537,
+      "expect": { "status": 413, "reply": { "ok": false, "reason": "too_large" }, "totals": [], "why": "the earlier check names the reason" }
     }
   ],
   "client_cases": {

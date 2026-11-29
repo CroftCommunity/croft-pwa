@@ -59,7 +59,10 @@ describe('tally v2 fixtures file', () => {
   it('backs every prose "given" with a structured condition', () => {
     for (const c of fx.cases) {
       const structured =
-        c.state !== undefined || c.raw_bytes !== undefined || c.counts_generated !== undefined;
+        c.state !== undefined ||
+        c.raw_bytes !== undefined ||
+        c.counts_generated !== undefined ||
+        c.pad_to_bytes !== undefined;
       if (c.given !== undefined) expect(structured, `${c.id}: given without state`).toBe(true);
       for (const k of Object.keys(c.state ?? {})) {
         expect(STATE_KEYS as readonly string[], `${c.id} state key ${k}`).toContain(k);

@@ -24,6 +24,12 @@ Contexts: site · pds-walker · tally
   period with a one-time ticket, retried unchanged until answered; `consoleTransport()` and
   `httpTransport({ endpoint })`; one tab sends at a time; nothing is sent unless the report
   was stored first; `stopSharing()` withdraws what is waiting.
+- **tally:** (2026-11-29) the contract says what a second implementation found it silent
+  on, with 23 more hand-written cases (88): period shape and years 0000–0099, an app named
+  like a built-in property, a ticket reused under another period, counts of the wrong JSON
+  type, a byte-order mark, anything after the JSON value, a repeated key, the size limit to
+  the byte, and "no log line per report". Two bugs in `judgeReport` found by the new cases
+  and fixed (a year below 100 was read as 19xx; an app named `constructor` threw).
 - **site:** (2026-11-29) the Metrics page shows the exact next report, each day's counts and
   what became of them (sent, waiting, not added and why, not shared), and the last attempt.
   Still nothing leaves the device. The trial's stored running totals and its local device

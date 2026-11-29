@@ -106,7 +106,9 @@ export function judgeReport(input: JudgeInput): Judgement {
   if (state.rateLimited) return refused('rate');
   const envelope = checkEnvelope(parseJson(raw));
   if (!envelope.ok) return refused(envelope.reason);
-  const registry = registries[envelope.report.app];
+  // An app is known only if it has a registry of its own: `constructor` and `__proto__` are
+  // names every object answers to.
+  const registry = Object.hasOwn(registries, envelope.report.app) ? registries[envelope.report.app] : undefined;
   if (registry === undefined) return refused('unknown_app');
   if (origin !== null && !registry.origins.includes(origin)) return refused('origin');
   if (!state.accept) return answered({ discarded: true });
