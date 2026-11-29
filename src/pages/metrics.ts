@@ -6,10 +6,10 @@
 import { mountShell } from '../nav';
 import { registerServiceWorker } from '../sw-register';
 import { log } from '../log';
-import { METRICS } from '../measure/registry';
-import { measure } from '../measure/measure';
-import { getConsent, setConsent } from '../measure/consent';
-import { isActive } from '../measure/expiry';
+import { METRICS } from '../tally/registry';
+import { measure } from '../tally/measure';
+import { getConsent, setConsent } from '../tally/consent';
+import { isActive } from '../tally/expiry';
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,

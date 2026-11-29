@@ -5,7 +5,7 @@
 import { mountShell } from '../nav';
 import { registerServiceWorker } from '../sw-register';
 import { log } from '../log';
-import { measure } from '../measure/measure';
+import { measure } from '../tally/measure';
 import { resolveIdentity, getProfile, AtprotoReadError } from '../atproto/read';
 import { generateKeypair, seal, open } from '../crypto/sealedbox';
 import {

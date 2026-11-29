@@ -4,15 +4,15 @@ Croft telemetry is **counter-based and privacy-preserving**: accountability to a
 trusted human and honest product signal, never surveillance. croft-pwa is the
 testbed where the design (from arecipe's `measure-proof` proof-of-concept) is
 trialled before it lands in other Croft apps. The live surface is the
-**Metrics** page; the mechanics live in `src/measure/`.
+**Metrics** page; the mechanics live in `src/tally/`.
 
 ## The shape
 
-- **One registry** (`src/measure/registry.ts`) is the single source of truth.
+- **One registry** (`src/tally/registry.ts`) is the single source of truth.
   Each metric declares its `type`, an engineer `description`, an `expires` date,
   and a plain-language `disclosure` shown to the user. `MetricName` is derived
   from the registry keys, so emitting an undeclared metric is a compile error.
-- **A rich local store** (`src/measure/store.ts`) holds ordered events, fine
+- **A rich local store** (`src/tally/store.ts`) holds ordered events, fine
   timestamps, and the device's own session/device id. All of it is readable by
   the user on the Metrics page; **none of it is ever transmitted.**
 - **One flush shape** can leave the device: `serialiseFlush` produces exactly
@@ -20,10 +20,10 @@ trialled before it lands in other Croft apps. The live surface is the
   coarse month. It reads only the counter bag, so it cannot leak ordering,
   timestamps, or identity even by accident. `validateWirePayload` rejects any
   extra field, non-integer count, or a period finer than the declared bucket.
-- **Runtime expiry** (`src/measure/expiry.ts`): the client honors each metric's
+- **Runtime expiry** (`src/tally/expiry.ts`): the client honors each metric's
   `expires` from the bundled registry, with no server contact — a stale cached
   build retires a metric on its own once the clock passes the date.
-- **Opt-in/out** (`src/measure/consent.ts`): local counting is always on and
+- **Opt-in/out** (`src/tally/consent.ts`): local counting is always on and
   always shown; the consent toggle governs only whether a flush would transmit.
   Default is off — nothing is shared until the user opts in.
 

@@ -7,7 +7,7 @@
 import { mountShell } from '../nav';
 import { registerServiceWorker } from '../sw-register';
 import { log } from '../log';
-import { measure } from '../measure/measure';
+import { measure } from '../tally/measure';
 import { resolveHandle, AtprotoReadError } from '../atproto/read';
 import { createWalker, createFetchTransport, indexedDbStore, type Ring, type RingId, type HostState, type Progress, type Walker } from 'croft-pwa/pds-walker';
 

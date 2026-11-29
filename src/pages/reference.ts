@@ -3,7 +3,7 @@
 import { mountShell } from '../nav';
 import { registerServiceWorker } from '../sw-register';
 import { log } from '../log';
-import { measure } from '../measure/measure';
+import { measure } from '../tally/measure';
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,

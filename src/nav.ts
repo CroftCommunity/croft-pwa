@@ -3,7 +3,7 @@
 // router — navigation is real links between real documents, native back button).
 import { VERSION } from './version';
 import { currentTheme, toggleTheme } from './theme';
-import { measure } from './measure/measure';
+import { measure } from './tally/measure';
 import { mountUpdateToast } from './update-toast';
 
 /** Where the Croft mark points. Placeholder pending the brand-name resolution. */

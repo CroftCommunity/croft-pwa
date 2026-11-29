@@ -7,7 +7,7 @@
 import { mountShell } from '../nav';
 import { registerServiceWorker } from '../sw-register';
 import { log } from '../log';
-import { measure } from '../measure/measure';
+import { measure } from '../tally/measure';
 import { detectBridge, fetchVia, windowTransport, type BridgeTransport } from '../reader/bridge';
 import { parseFeed, type FeedItem } from '../reader/feed-parse';
 
