@@ -29,6 +29,13 @@ Contexts: site · pds-walker · tally
   Still nothing leaves the device. The trial's stored running totals and its local device
   and session identifiers are removed from the browser; the sharing choice is kept.
 
+- **site:** (2026-11-29) CI standard: the dependency gate (`.github/scripts/dep_gate.py`,
+  run by every repo through `security-reusable.yml`) now reads where a package in a
+  `package-lock.json` came from. A production dependency pinned by git to this org is our own
+  code and no longer blocks as `UNKNOWN`; a registry package, another org's repository, a
+  bundled dependency and a package not in the lockfile still do. `package.json` states the
+  licence, `AGPL-3.0-or-later`.
+
 ## [pds-walker 0.1.0] — 2026-09-08
 
 The first release of the `croft-pwa/pds-walker` package (tag `pds-walker-v0.1.0`; consumers

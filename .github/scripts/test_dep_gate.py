@@ -16,9 +16,11 @@ from dep_gate import (
     classify,
     gradle_configs_for,
     is_first_party,
+    is_first_party_in,
     is_lockfile,
     nearest_config,
     normalise_licence,
+    npm_source_for,
     scan_outcome,
     unresolved_licences,
 )
@@ -459,6 +461,141 @@ class TheAllowlistItself(unittest.TestCase):
         self.assertNotIn("GPL-2.0-only", LICENCE_ALLOWLIST)
         self.assertEqual(unresolved_licences(["GPL-2.0-only"], set(LICENCE_ALLOWLIST), first_party=False),
                          ["GPL-2.0-only"])
+
+
+PACKAGE_LOCK = """{
+  "name": "consumer",
+  "lockfileVersion": 3,
+  "packages": {
+    "": { "name": "consumer", "version": "1.0.0", "dependencies": { "croft-pwa": "github:CroftCommunity/croft-pwa#6005f12" } },
+    "node_modules/croft-pwa": {
+      "version": "0.1.0",
+      "resolved": "git+ssh://git@github.com/CroftCommunity/croft-pwa.git#6005f12c7c22f7807d54f587ef8960da1825638c"
+    },
+    "node_modules/khroma": {
+      "version": "2.1.0",
+      "resolved": "https://registry.npmjs.org/khroma/-/khroma-2.1.0.tgz"
+    },
+    "node_modules/their-fork": {
+      "version": "0.1.0",
+      "resolved": "git+ssh://git@github.com/someone-else/CroftCommunity.git#abc"
+    },
+    "node_modules/shared-ui": { "resolved": "packages/shared-ui", "link": true },
+    "packages/shared-ui": { "name": "shared-ui", "version": "0.0.1" },
+    "node_modules/bundled-thing": { "version": "3.0.0", "inBundle": true },
+    "node_modules/a/node_modules/croft-pwa": {
+      "version": "0.0.9",
+      "resolved": "https://registry.npmjs.org/croft-pwa/-/croft-pwa-0.0.9.tgz"
+    },
+    "node_modules/twice": {
+      "version": "1.0.0",
+      "resolved": "git+https://github.com/CroftCommunity/twice.git#aaa"
+    },
+    "node_modules/b/node_modules/twice": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/twice/-/twice-1.0.0.tgz"
+    }
+  }
+}"""
+
+
+class NpmFirstPartyProvenance(unittest.TestCase):
+    """The same rule as FirstPartyProvenance, read off a package-lock.json. Found
+    2026-11-29: a repo that depends on croft-pwa by git pin in PRODUCTION was blocked on
+    `UNKNOWN croft-pwa 0.1.0`, because provenance was only ever looked up in Cargo.lock.
+
+    The asymmetry that matters: in Cargo.lock a missing `source` MEANS a workspace
+    member, so None is first-party. In package-lock.json a missing `resolved` means the
+    root, a workspace link, a bundled dependency, or simply "not in this lockfile" — and
+    only the first two are our own code. So this lookup fails closed."""
+
+    def first_party(self, name, version):
+        return is_first_party(npm_source_for(PACKAGE_LOCK, name, version), org="CroftCommunity")
+
+    def test_a_git_pin_on_our_own_org_is_first_party(self):
+        self.assertEqual(
+            npm_source_for(PACKAGE_LOCK, "croft-pwa", "0.1.0"),
+            "git+ssh://git@github.com/CroftCommunity/croft-pwa.git#6005f12c7c22f7807d54f587ef8960da1825638c")
+        self.assertTrue(self.first_party("croft-pwa", "0.1.0"))
+
+    def test_a_registry_package_is_third_party(self):
+        self.assertFalse(self.first_party("khroma", "2.1.0"))
+
+    def test_a_registry_package_that_merely_has_our_name_is_third_party(self):
+        # Anyone can publish `croft-pwa` to a registry. The name is not provenance.
+        self.assertFalse(self.first_party("croft-pwa", "0.0.9"))
+
+    def test_another_orgs_repository_named_after_ours_is_third_party(self):
+        self.assertFalse(self.first_party("their-fork", "0.1.0"))
+
+    def test_a_workspace_link_is_first_party(self):
+        self.assertIsNone(npm_source_for(PACKAGE_LOCK, "shared-ui", "0.0.1"))
+        self.assertTrue(self.first_party("shared-ui", "0.0.1"))
+
+    def test_the_root_project_is_first_party(self):
+        self.assertIsNone(npm_source_for(PACKAGE_LOCK, "consumer", "1.0.0"))
+        self.assertTrue(self.first_party("consumer", "1.0.0"))
+
+    def test_a_package_absent_from_the_lockfile_is_NOT_first_party(self):
+        self.assertIsNotNone(npm_source_for(PACKAGE_LOCK, "not-here", "9.9.9"))
+        self.assertFalse(self.first_party("not-here", "9.9.9"))
+
+    def test_the_version_must_match_not_merely_the_name(self):
+        self.assertFalse(self.first_party("croft-pwa", "9.9.9"))
+        self.assertFalse(self.first_party("shared-ui", "9.9.9"))
+
+    def test_an_entry_with_no_address_that_is_not_a_link_is_NOT_first_party(self):
+        self.assertFalse(self.first_party("bundled-thing", "3.0.0"))
+
+    def test_when_one_version_is_installed_from_two_places_every_one_must_be_ours(self):
+        self.assertFalse(self.first_party("twice", "1.0.0"))
+
+    def test_a_lockfile_that_is_not_json_or_has_no_packages_is_NOT_first_party(self):
+        for text in ("", "not json", "[]", "{}", '{"packages": []}', '{"packages": {"node_modules/x": 7}}'):
+            self.assertFalse(
+                is_first_party(npm_source_for(text, "x", "1.0.0"), org="CroftCommunity"), text)
+
+    def test_the_marker_for_unknown_provenance_can_never_match_an_org(self):
+        marker = npm_source_for(PACKAGE_LOCK, "not-here", "9.9.9")
+        for org in ("CroftCommunity", "", "/", "unknown", "x"):
+            self.assertFalse(is_first_party(marker, org=org), org)
+
+    def test_unknown_on_a_production_git_pin_to_us_is_resolved_and_on_a_stranger_is_not(self):
+        ours = self.first_party("croft-pwa", "0.1.0")
+        theirs = self.first_party("their-fork", "0.1.0")
+        allow = set(LICENCE_ALLOWLIST)
+        self.assertEqual(unresolved_licences(["UNKNOWN"], allow, first_party=ours), [])
+        self.assertEqual(unresolved_licences(["UNKNOWN"], allow, first_party=theirs), ["UNKNOWN"])
+
+
+class ProvenanceIsLookedUpInTheRightLockfile(unittest.TestCase):
+    """The step between "the scanner reported UNKNOWN in this lockfile" and the two
+    lookups above. Pinned because a lookup nothing calls is how the npm case went
+    unhandled: the rule existed, and only Cargo.lock was ever asked."""
+
+    def ask(self, lockfile, text, name, version):
+        self.read = []
+
+        def read(rel):
+            self.read.append(rel)
+            return text
+
+        return is_first_party_in(lockfile, read, name, version, org="CroftCommunity")
+
+    def test_a_cargo_lockfile_is_read_as_cargo(self):
+        self.assertTrue(self.ask("rust/Cargo.lock", CARGO_LOCK, "ciss", "0.8.0"))
+        self.assertFalse(self.ask("rust/Cargo.lock", CARGO_LOCK, "aead", "0.5.2"))
+        self.assertEqual(self.read, ["rust/Cargo.lock"])
+
+    def test_an_npm_lockfile_is_read_as_npm(self):
+        self.assertTrue(self.ask("web/package-lock.json", PACKAGE_LOCK, "croft-pwa", "0.1.0"))
+        self.assertFalse(self.ask("web/package-lock.json", PACKAGE_LOCK, "khroma", "2.1.0"))
+        self.assertFalse(self.ask("package-lock.json", PACKAGE_LOCK, "not-here", "9.9.9"))
+
+    def test_any_other_lockfile_has_no_provenance_rule_and_is_not_even_read(self):
+        for lockfile in ("android/gradle.lockfile", "requirements.txt", "yarn.lock", "x-package-lock.json.bak"):
+            self.assertFalse(self.ask(lockfile, PACKAGE_LOCK, "croft-pwa", "0.1.0"), lockfile)
+            self.assertEqual(self.read, [], lockfile)
 
 
 class TheSuiteRunsWhicheverWayItIsInvoked(unittest.TestCase):

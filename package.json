@@ -16,6 +16,7 @@
   "files": [
     "lib"
   ],
+  "license": "AGPL-3.0-or-later",
   "description": "A meta-site on building Croft SPA/PWAs: the standards and their reference implementation in one repo, built to the standards it documents.",
   "engines": {
     "node": ">=22 <23"

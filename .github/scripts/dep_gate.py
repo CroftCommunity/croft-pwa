@@ -181,19 +181,82 @@ def cargo_source_for(lockfile_text: str, name: str, version: str) -> str | None:
     return None
 
 
+# What npm_source_for answers when it cannot show where a package came from. It holds no
+# `/`, so is_first_party's `/<org>/` segment match can never accept it, whatever the org.
+NPM_PROVENANCE_UNKNOWN = "provenance-unknown"
+
+
+def npm_source_for(lockfile_text: str, name: str, version: str) -> str | None:
+    """Where one exact package version in a package-lock.json came from.
+
+    Returns the `resolved` address of its entry; None when the entry is the root project
+    or a workspace link, i.e. code from this repo; and NPM_PROVENANCE_UNKNOWN otherwise.
+
+    This FAILS CLOSED where cargo_source_for fails open, and the difference is the
+    formats', not a choice. In Cargo.lock a missing `source` MEANS a workspace member.
+    In package-lock.json a missing `resolved` is also how a bundled dependency is
+    written, and a package that is not in the lockfile at all has none either — neither
+    is evidence the code is ours. When the same version is installed from two places,
+    every one of them must be ours: one registry copy is a third-party copy.
+    """
+    try:
+        packages = json.loads(lockfile_text).get("packages")
+    except (ValueError, AttributeError):
+        return NPM_PROVENANCE_UNKNOWN
+    if not isinstance(packages, dict):
+        return NPM_PROVENANCE_UNKNOWN
+
+    def entry_name(path: str, entry: dict) -> str:
+        # The root is keyed "" and a workspace directory by its path; both carry `name`.
+        # An installed copy is keyed by where it sits: the name is the last segment.
+        marker = "node_modules/"
+        return path[path.rindex(marker) + len(marker):] if marker in path else entry.get("name", "")
+
+    matches = [
+        (path, entry) for path, entry in packages.items()
+        if isinstance(entry, dict) and entry.get("version") == version
+        and entry_name(path, entry) == name
+    ]
+    if not matches:
+        return NPM_PROVENANCE_UNKNOWN
+    # Not under node_modules/: the root project or a workspace member's own directory.
+    installed = [(path, entry) for path, entry in matches if "node_modules/" in path]
+    if not installed:
+        return None
+    sources = {entry.get("resolved") for _, entry in installed}
+    if None in sources or len(sources) != 1:
+        return NPM_PROVENANCE_UNKNOWN
+    return sources.pop()
+
+
 def is_first_party(source: str | None, org: str) -> bool:
     """Whether a package is this workspace's own code, and so carries our outbound
     licence rather than an inbound one.
 
     Two shapes, both measured: a workspace member has no `source` at all, and a
     cross-repo pin carries the org as a path segment in its git URL over either
-    transport (`git+https://github.com/<org>/...`, `git+ssh://git@host/<org>/...`).
+    transport (`git+https://github.com/<org>/...`, `git+ssh://git@host/<org>/...`),
+    in a Cargo.lock `source` or a package-lock.json `resolved` alike.
     Matching the segment rather than the substring keeps `someone-else/CroftCommunity`
     from passing as ours.
     """
     if source is None:
         return True
     return f"/{org}/" in source
+
+
+def is_first_party_in(lockfile: str, read, name: str, version: str, *, org: str) -> bool:
+    """Whether one package version reported from `lockfile` is this workspace's own code.
+
+    `read` returns a lockfile's text and is called only for a format that records where
+    a package came from. Any other lockfile has no provenance rule: not first-party.
+    """
+    base = os.path.basename(lockfile)
+    if base == "Cargo.lock":
+        return is_first_party(cargo_source_for(read(lockfile), name, version), org)
+    if base == "package-lock.json":
+        return is_first_party(npm_source_for(read(lockfile), name, version), org)
+    return False
 
 
 def unresolved_licences(violations, allowlist, *, first_party: bool) -> list[str]:
@@ -423,12 +486,9 @@ def main() -> int:
                 # record, not an unlicensed dependency (rule 7, "resolved by name").
                 unresolved = []
                 if pkg.get("license_violations"):
-                    first_party = False
-                    if source.endswith("Cargo.lock"):
-                        first_party = is_first_party(
-                            cargo_source_for(lock_text(source), p["name"], p["version"]),
-                            org=args.org,
-                        )
+                    first_party = is_first_party_in(
+                        source, lock_text, p["name"], p["version"], org=args.org
+                    )
                     unresolved = unresolved_licences(
                         pkg["license_violations"], allowlist, first_party=first_party
                     )
