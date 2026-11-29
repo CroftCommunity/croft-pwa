@@ -7,55 +7,72 @@ trialled before it lands in other Croft apps. The live surface is the
 **Metrics** page; the mechanics live in `src/tally/`.
 
 The report an app may send, and what the receiver does with it, is
-[`TALLY-CONTRACT.md`](TALLY-CONTRACT.md) (version 2, accepted 2026-11-29). The live page
-still builds the trial's version-1 payload and sends it nowhere; it moves to version 2 with
-the sent-ledger (plan `plans/2026-11-29-plan-tally-contract-and-rename.md`).
+[`TALLY-CONTRACT.md`](TALLY-CONTRACT.md) (version 2, accepted 2026-11-29). The client is the
+library `croft-pwa/tally`, which other Croft apps install; croft-pwa uses it through the same
+export (`src/tally-app.ts`, `src/tally-registry.ts`). Plans:
+`plans/2026-11-29-plan-tally-contract-and-rename.md`, `plans/2026-11-29-plan-tally-core.md`.
 
 ## The shape
 
-- **One registry** (`src/tally/registry.ts`) is the single source of truth.
-  Each metric declares its `type`, an engineer `description`, an `expires` date,
-  and a plain-language `disclosure` shown to the user. `MetricName` is derived
-  from the registry keys, so emitting an undeclared metric is a compile error.
-- **A rich local store** (`src/tally/store.ts`) holds ordered events, fine
-  timestamps, and the device's own session/device id. All of it is readable by
-  the user on the Metrics page; **none of it is ever transmitted.**
-- **One flush shape** can leave the device: `serialiseFlush` produces exactly
-  `{ v, period, counts }` — an unordered bag of counter-name → integer plus a
-  coarse month. It reads only the counter bag, so it cannot leak ordering,
-  timestamps, or identity even by accident. `validateWirePayload` rejects any
-  extra field, non-integer count, or a period finer than the declared bucket.
-- **Runtime expiry** (`src/tally/expiry.ts`): the client honors each metric's
-  `expires` from the bundled registry, with no server contact — a stale cached
-  build retires a metric on its own once the clock passes the date.
-- **Opt-in/out** (`src/tally/consent.ts`): local counting is always on and
-  always shown; the consent toggle governs only whether a flush would transmit.
-  Default is off — nothing is shared until the user opts in.
+Alice opens three pages on Monday. Her browser keeps "three, Monday" and, when a report is
+due, says exactly that once. If she opens a fourth that evening the next report says "one
+more", never "four". If a report gets no answer it is repeated unchanged, so a receiver that
+already has it does not add it twice.
 
-## What "trialled here" means (this phase)
+- **A registry the app owns** (`src/tally-registry.ts` here). Each counter declares its
+  `type`, the day it `expires`, and a plain-language `disclosure` shown to the user. Written
+  `as const`, so recording an undeclared name is a compile error; the library also refuses it
+  at run time, and stops recording a name after its expiry day.
+- **A ledger** (`src/tally/ledger.ts`): per UTC day (or week or month, the app's choice),
+  what was counted, what the receiver confirmed, what it refused and why, and at most one
+  report awaiting an answer. Two stored values, so that recording a count can never
+  overwrite the state of a send. Every use re-reads storage; two tabs share it.
+- **One report shape** can leave the device: `{ v, app, period, ticket, counts }`, counts
+  being what has not yet been confirmed. `checkShape` runs before anything is sent, so a
+  report the receiver would refuse for good never leaves.
+- **Two transports** (`src/tally/transport.ts`) behind one port: the console (nothing
+  leaves; this is what croft-pwa uses) and HTTP per the contract. A reply is a verdict only
+  when it is the receiver's own JSON, so a café network's sign-in page neither marks a report
+  sent nor destroys it.
+- **When**: on page load and on return to view, never as the page is put away; today's
+  report at most every five minutes after a confirmed send; older days at once. One tab
+  sends at a time (a browser-wide lock). Nothing is sent unless the report was stored first.
+- **Sharing** (`src/tally-consent.ts` here): counting is always on and always shown. What is
+  counted while sharing is off is never sent, and turning sharing off withdraws whatever was
+  waiting. Default off in croft-pwa today; the default, the privacy signal and a clear
+  control become the library's in the next increment.
+- **Local only**: the last 50 events with their order and times, shown on the Metrics page.
+  There is no device or session identifier anywhere.
 
-No remote is configured. The full pipeline runs — counting, the lifecycle flush
-on `visibilitychange`/`pagehide` (bfcache-safe), serialisation, and validation —
-but a flush only **logs the exact payload to the console** as if a remote were
-receiving it. The Metrics page shows the registry with disclosures, the current
-local counts, recent local-only events, and the precise wire payload a flush
-would send. Standing up a real receiver (endpoint + storage + consent-gated
-`sendBeacon`) is a later, explicit step.
+## What runs here today
+
+No receiver is configured. croft-pwa uses the console transport: a report is written to the
+console with the `[tally]` tag and nothing leaves the device. The Metrics page shows the
+registry, this device's counts by day and what became of each, and the exact next report.
+
+## Known limits
+
+- Two tabs recording in the same instant can lose one count (never double one).
+- A reply lost just before the receiver restarts is added twice on retry: the receiver keeps
+  tickets in memory only (contract § 6).
+- The HTTP transport is proved against a fake receiver built on the contract's own cases,
+  not yet in a browser against a real one.
 
 ## Verified by the gate
 
-- Unit: the local/wire boundary (`serialiseFlush` emits only the declared shape;
-  identity never appears in the payload), `validateWirePayload` rejects smuggled
-  fields / fine periods / bad counts, runtime expiry, and the registry's
-  disclosure/expiry completeness.
-- e2e: the Metrics page shows counts and the wire preview, consent is opt-in and
-  persists, and a flush writes to the console while **no request leaves the
-  origin**.
+- Unit, through the package export: the 65 hand-written contract cases; the ledger's
+  operations; both transports against the fixture-driven fake receiver; `createTally` for
+  the difference-only rule, two tabs, a lost reply, a receiver that is down, UTC midnight,
+  sharing off, storage that refuses writes; 50 seeded interleavings of two tabs over a lossy
+  network ending with the receiver holding exactly what was counted.
+- e2e: on the built Metrics page a second report carries only what was counted since the
+  first; sharing is opt-in and persists; turning it off withdraws what was waiting; the
+  trial's old keys are removed; **no request leaves the origin**.
 
 ## Difference from arecipe's proof
 
 arecipe's `measure-proof` uses a YAML registry with a generator and ships the
 re-linkage attack analysis, synthetic corpus, flow reconstruction, and infra
 math that validated the design. croft-pwa extracts the **product core** only,
-with the registry as a typed TS module (no codegen) for a smaller, less brittle
-surface. The privacy boundary, disclosure, expiry, and consent behaviour match.
+with the registry as typed data (no codegen) for a smaller, less brittle surface. Where the
+proof kept one running total and re-sent it, the library keeps a ledger and sends differences.

@@ -105,8 +105,11 @@ export interface Tally<R extends TallyRegistry = TallyRegistry> {
   /** Call when the user turns sharing off: nothing counted so far will be sent. */
   stopSharing(): void;
   view(): TallyView;
-  /** Flush now and on each return to view. Never as the page is put away. */
-  start(target: VisibilityTarget): void;
+  /**
+   * Flush now and on each return to view; never as the page is put away. Resolves with the
+   * first flush, so a page can redraw once it has run.
+   */
+  start(target: VisibilityTarget): Promise<FlushResult>;
 }
 
 export interface VisibilityTarget {
@@ -308,10 +311,11 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
       };
     },
     start(target) {
-      void run(false);
+      const first = run(false);
       target.addEventListener('visibilitychange', () => {
         if (target.visibilityState === 'visible') void run(false);
       });
+      return first;
     },
   };
 }

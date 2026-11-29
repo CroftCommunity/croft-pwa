@@ -641,10 +641,10 @@ describe('start', () => {
         if (type === 'visibilitychange') listeners.push(fn);
       },
     };
-    t.start(doc);
-    // Wait for the reply to be settled, not just the request to be made: the five minutes
-    // run from the confirmed send.
-    await vi.waitFor(() => expect(t.view().last?.outcome).toBe('sent'));
+    // start resolves with the first flush, so a page can redraw once it has run. The five
+    // minutes below run from that confirmed send.
+    expect(await t.start(doc)).toBe('done');
+    expect(t.view().last?.outcome).toBe('sent');
     expect(w.receiver.requests).toHaveLength(1);
     t.record('page_home');
     w.clock.now += 5 * MIN;

@@ -1,0 +1,35 @@
+// croft-pwa's own registry, held to the contract (docs/TALLY-CONTRACT.md §§ 2–3).
+import { describe, it, expect } from 'vitest';
+import { NAME_RE, LIMITS, expandRegistry, parsePeriod } from 'croft-pwa/tally';
+import { REGISTRY } from '../../src/tally-registry';
+
+const entries = Object.entries(REGISTRY.metrics);
+
+describe("croft-pwa's tally registry", () => {
+  it('declares the thirteen pages and the theme switch', () => {
+    expect(entries.filter(([, m]) => m.type === 'page')).toHaveLength(13);
+    expect(entries.filter(([, m]) => m.type === 'feature').map(([n]) => n)).toEqual(['feature_theme_toggle']);
+    expect(entries).toHaveLength(14);
+  });
+
+  it('gives every counter a plain-language line and a real day it stops', () => {
+    for (const [name, meta] of entries) {
+      expect(meta.disclosure.trim().length, name).toBeGreaterThan(10);
+      expect(parsePeriod(meta.expires)?.kind, name).toBe('day');
+    }
+  });
+
+  it('uses only names the contract allows, under the cap', () => {
+    for (const [name] of entries) {
+      expect(NAME_RE.test(name), name).toBe(true);
+      expect(name.length, name).toBeLessThanOrEqual(LIMITS.nameMaxLength);
+    }
+    expect(expandRegistry(REGISTRY).size).toBeLessThanOrEqual(LIMITS.namesPerReport);
+  });
+
+  it('names its app and origin as the contract requires', () => {
+    expect(REGISTRY).toMatchObject({ v: 1, app: 'croft-pwa', grain: 'day' });
+    expect(REGISTRY.app).toMatch(/^[a-z][a-z0-9-]{1,31}$/);
+    for (const origin of REGISTRY.origins) expect(new URL(origin).origin).toBe(origin);
+  });
+});

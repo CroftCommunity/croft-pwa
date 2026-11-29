@@ -13,7 +13,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['tests/unit/pds-walker-*.test.ts', 'tests/unit/tally-contract.test.ts'],
+    include: ['tests/unit/pds-walker-*.test.ts', 'tests/unit/tally-*.test.ts'],
     environment: 'node',
   },
 });

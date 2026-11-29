@@ -5,7 +5,7 @@
 import { mountShell } from '../nav';
 import { registerServiceWorker } from '../sw-register';
 import { log } from '../log';
-import { measure } from '../tally/measure';
+import { tally } from '../tally-app';
 import { resolveIdentity, getProfile, AtprotoReadError } from '../atproto/read';
 import { generateKeypair, seal, open } from '../crypto/sealedbox';
 import {
@@ -420,7 +420,7 @@ function content(): { node: HTMLElement; signin: SignInUi } {
 
 const app = document.getElementById('app');
 if (!app) throw new Error('atproto: #app not found');
-measure.record('page_atproto');
+tally.record('page_atproto');
 const { node, signin } = content();
 mountShell(app, node);
 registerServiceWorker();

@@ -1,7 +1,8 @@
 // Sharing consent (opt-in/out). LOCAL counting is always on and always visible on
 // the Metrics page — it never leaves the device. This toggle governs only whether
-// a flush would transmit (here: log the payload "as if" a remote received it, since
-// no endpoint is configured). Default OFF: nothing is shared until the user opts in.
+// a report is made at all (here it would go to the console: no receiver is configured).
+// Default OFF: nothing is shared until the user opts in. The default, the privacy signal
+// and the clear control are the library's in increment 1.3.
 const KEY = 'croft-measure-consent';
 
 export function getConsent(): boolean {

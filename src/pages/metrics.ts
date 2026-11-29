@@ -1,15 +1,14 @@
-// Metrics page: the local view of usage measurement. Shows what is measured (with
-// each metric's plain-language disclosure and expiry), the current local counts,
-// recent local-only events, and the EXACT payload a flush would send — plus the
-// opt-in/out sharing toggle. Nothing here is transmitted; a flush logs to the
-// console "as if" a remote were receiving it.
+// Metrics page: everything usage counting holds, shown in full. What is counted (each
+// counter's plain-language line and the day it stops), this device's counts by day and what
+// became of each, the EXACT report that would be sent next, and the sharing switch. No
+// receiver is configured: a report is written to the console and nothing leaves the device.
 import { mountShell } from '../nav';
 import { registerServiceWorker } from '../sw-register';
 import { log } from '../log';
-import { METRICS } from '../tally/registry';
-import { measure } from '../tally/measure';
-import { getConsent, setConsent } from '../tally/consent';
-import { isActive } from '../tally/expiry';
+import type { PeriodView, TallyView } from 'croft-pwa/tally';
+import { REGISTRY } from '../tally-registry';
+import { tally, firstFlush } from '../tally-app';
+import { getConsent, setConsent } from '../tally-consent';
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -22,56 +21,147 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-function pre(text: string): HTMLElement {
-  const p = el('pre');
-  p.append(el('code', undefined, text));
-  return p;
-}
-
-function consentPanel(): HTMLElement {
+function sharingPanel(redraw: () => void): HTMLElement {
   const panel = el('section', 'panel');
   panel.append(
     el('h2', undefined, 'Sharing'),
     el(
       'p',
       undefined,
-      'Counting happens on this device and is always shown below — it never leaves ' +
-        'unless you turn sharing on. Even then, no remote is configured here, so a ' +
-        'flush only writes the payload to the console. This is the opt-in/out switch.',
+      'Counting happens on this device and is always shown below. Nothing is put in a report ' +
+        'unless sharing is on, and what was counted while it was off is never sent, even if ' +
+        'you turn it on later. Turning it off also withdraws anything still waiting.',
     ),
   );
   const btn = el('button', 'btn btn-secondary');
   btn.setAttribute('data-testid', 'consent-toggle');
-  const paint = (): void => {
-    btn.textContent = `Sharing: ${getConsent() ? 'on' : 'off'} (tap to change)`;
-    btn.setAttribute('aria-pressed', String(getConsent()));
-  };
-  paint();
+  btn.textContent = `Sharing: ${getConsent() ? 'on' : 'off'} (tap to change)`;
+  btn.setAttribute('aria-pressed', String(getConsent()));
   btn.addEventListener('click', () => {
-    setConsent(!getConsent());
-    paint();
+    const on = !getConsent();
+    setConsent(on);
+    if (!on) tally.stopSharing();
+    redraw();
   });
   panel.append(btn);
   return panel;
 }
 
-function registryPanel(): HTMLElement {
+function lastAttempt(view: TallyView): string {
+  const { last } = view;
+  if (last === null) return 'No report has been made yet.';
+  const when = new Date(last.at).toISOString();
+  if (last.outcome === 'sent') return `Last report: ${last.period}, sent ${when}.`;
+  if (last.outcome === 'refused') return `Last report: ${last.period}, not added (${last.reason ?? 'refused'}) ${when}.`;
+  return `Last report: ${last.period}, still waiting for an answer (${last.reason ?? 'no reply'}) ${when}.`;
+}
+
+function nextPanel(view: TallyView, redraw: () => void): HTMLElement {
   const panel = el('section', 'panel');
   panel.append(
-    el('h2', undefined, 'What is measured'),
+    el('h2', undefined, 'The next report'),
     el(
       'p',
       undefined,
-      'Every metric is declared once, with a plain-language line describing exactly ' +
-        'what it records and a date after which it stops on its own.',
+      'This is the whole of it: the app, the day (UTC), a one-time ticket made when the report ' +
+        'is sent so a repeat is not counted twice, and counts not yet sent. No ordering, no ' +
+        'times, nothing about you or this device.',
+    ),
+  );
+  if (view.next.length === 0) {
+    const empty = el('p', 'mono', view.sharing ? 'Nothing is waiting to be sent.' : 'Sharing is off: nothing will be sent.');
+    empty.setAttribute('data-testid', 'next-empty');
+    panel.append(empty);
+  } else {
+    const block = el('pre');
+    const code = el('code', undefined, JSON.stringify(view.next, null, 2));
+    code.setAttribute('data-testid', 'next-report');
+    block.append(code);
+    panel.append(block);
+  }
+  if (view.storage === 'unavailable') {
+    panel.append(el('p', 'guide-note', 'This browser is not letting the page store anything, so counts last only for this page and nothing is sent.'));
+  }
+
+  const btn = el('button', 'btn btn-primary');
+  btn.setAttribute('data-testid', 'flush-now');
+  btn.textContent = 'Send now (to the console: no receiver is configured)';
+  btn.addEventListener('click', () => {
+    void tally.flushNow().then(redraw);
+  });
+  const status = el('p', 'mono', lastAttempt(view));
+  status.setAttribute('data-testid', 'last-attempt');
+  panel.append(btn, status);
+
+  panel.append(
+    el(
+      'p',
+      'guide-note',
+      'Any web request also carries things a page cannot remove: the address of your ' +
+        'connection, your browser’s name and language, and the site it came from. They are not ' +
+        'in the report, and a receiver built to this contract does not keep them. Here no ' +
+        'request is made at all.',
+    ),
+  );
+  return panel;
+}
+
+const PARTS: readonly (readonly [keyof Omit<PeriodView, 'period'>, string])[] = [
+  ['sent', 'sent'],
+  ['waiting', 'waiting'],
+  ['inFlight', 'awaiting an answer'],
+  ['refused', 'not added'],
+  ['local', 'not shared'],
+];
+
+function countsPanel(view: TallyView): HTMLElement {
+  const panel = el('section', 'panel');
+  panel.append(el('h2', undefined, 'Your counts on this device'));
+  if (view.periods.length === 0) {
+    const empty = el('div', 'empty');
+    empty.append(el('p', undefined, 'Nothing counted yet. Move around the site and come back.'));
+    panel.append(empty);
+  }
+  for (const period of [...view.periods].reverse()) {
+    panel.append(el('h3', undefined, period.period));
+    const names = [...new Set(PARTS.flatMap(([part]) => Object.keys(period[part])))].sort();
+    const list = el('ul', 'measure-list');
+    for (const name of names) {
+      const li = el('li');
+      li.setAttribute('data-count', name);
+      const parts = PARTS.filter(([part]) => (period[part][name] ?? 0) > 0).map(
+        ([part, label]) => `${label} ${period[part][name] ?? 0}`,
+      );
+      li.append(el('span', 'mono', name), el('span', undefined, `  ${parts.join(' · ')}`));
+      list.append(li);
+    }
+    panel.append(list);
+    const reasons = Object.entries(period.why).map(([reason, n]) => `${n} ${reason}`);
+    if (reasons.length > 0) panel.append(el('p', 'guide-note', `Not added: ${reasons.join(', ')}.`));
+  }
+  if (view.lost > 0) {
+    panel.append(el('p', 'guide-note', `${view.lost} counts were dropped unsent because they were more than 35 days old.`));
+  }
+  return panel;
+}
+
+function registryPanel(view: TallyView): HTMLElement {
+  const panel = el('section', 'panel');
+  panel.append(
+    el('h2', undefined, 'What is counted'),
+    el(
+      'p',
+      undefined,
+      'Every counter is declared once, with a plain-language line describing exactly what it ' +
+        'records and a date after which it stops on its own. Nothing else can be counted.',
     ),
   );
   const list = el('ul', 'measure-list');
-  for (const [name, meta] of METRICS) {
+  for (const [name, meta] of Object.entries(REGISTRY.metrics)) {
     const li = el('li');
     li.append(el('span', 'mono', name));
     li.append(el('span', undefined, ` — ${meta.disclosure}. `));
-    const active = isActive(meta, measure.today);
+    const active = meta.expires >= view.today;
     li.append(el('span', 'mono', `${meta.type} · expires ${meta.expires}${active ? '' : ' · EXPIRED'}`));
     list.append(li);
   }
@@ -79,77 +169,19 @@ function registryPanel(): HTMLElement {
   return panel;
 }
 
-function countsPanel(): HTMLElement {
+function eventsPanel(view: TallyView): HTMLElement {
   const panel = el('section', 'panel');
-  const snap = measure.snapshot();
-  const entries = Object.entries(snap.counts);
-  panel.append(el('h2', undefined, 'Your local counts (this device, this month)'));
-  if (entries.length === 0) {
-    const empty = el('div', 'empty');
-    empty.append(el('p', undefined, 'Nothing counted yet. Move around the site and come back.'));
-    panel.append(empty);
-  } else {
-    const list = el('ul', 'measure-list');
-    for (const [name, count] of entries) {
-      const li = el('li');
-      li.setAttribute('data-count', name);
-      li.append(el('span', 'mono', name), el('span', undefined, `  ${count}`));
-      list.append(li);
-    }
-    panel.append(list);
-  }
-  panel.append(
-    el('p', 'mono', `device ${snap.deviceId} · session ${snap.sessionId} — local only, never sent`),
-  );
-  return panel;
-}
-
-function eventsPanel(): HTMLElement {
-  const panel = el('section', 'panel');
-  const snap = measure.snapshot();
   panel.append(
     el('h2', undefined, 'Recent local events'),
-    el('p', 'guide-note', 'These carry ordering and fine timestamps. They stay on the device and are never part of a flush.'),
+    el('p', 'guide-note', 'The last 50 things counted, with their order and times. They stay on this device and are never part of a report.'),
   );
-  const recent = snap.events.slice(-10).reverse();
   const list = el('ul', 'measure-list');
-  for (const ev of recent) {
+  for (const ev of [...view.events].slice(-10).reverse()) {
     const li = el('li');
     li.append(el('span', 'mono', `${new Date(ev.at).toISOString()} ${ev.name} ${ev.page}`));
     list.append(li);
   }
   panel.append(list);
-  return panel;
-}
-
-function wirePanel(): HTMLElement {
-  const panel = el('section', 'panel');
-  const { payload, problems } = measure.wirePreview();
-  panel.append(
-    el('h2', undefined, 'The only thing a flush sends'),
-    el(
-      'p',
-      undefined,
-      'An unordered bag of counts plus the coarse month. No ordering, no timestamps, ' +
-        'no identity — the serialiser cannot read them.',
-    ),
-    pre(JSON.stringify(payload, null, 2)),
-  );
-  if (problems.length > 0) {
-    panel.append(el('p', 'mono', `schema problems: ${problems.join('; ')}`));
-  }
-
-  const btn = el('button', 'btn btn-primary');
-  btn.setAttribute('data-testid', 'flush-now');
-  btn.textContent = 'Preview a flush (writes to the console)';
-  const status = el('p', 'mono');
-  const last = measure.lastFlush();
-  if (last) status.textContent = `last flush ${new Date(last.at).toISOString()} · ${last.transmitted ? 'transmitted' : 'held (sharing off)'}`;
-  btn.addEventListener('click', () => {
-    const res = measure.flushNow();
-    status.textContent = `last flush ${new Date(res.at).toISOString()} · ${res.transmitted ? 'transmitted' : 'held (sharing off)'}`;
-  });
-  panel.append(btn, status);
   return panel;
 }
 
@@ -161,19 +193,32 @@ function content(): HTMLElement {
     el(
       'p',
       undefined,
-      'Usage measurement, shown in full. This is the counter-based, ' +
-        'privacy-preserving design being trialled here before it lands in other ' +
-        'Croft apps — everything is local, and you can see exactly what a flush ' +
-        'would carry.',
+      'Usage counting, shown in full. This is the counter-based, privacy-preserving design ' +
+        'Croft apps share: totals of what was used, never who used it. Everything below is on ' +
+        'this device, and you can see exactly what a report would carry.',
     ),
   );
-  wrap.append(intro, consentPanel(), countsPanel(), wirePanel(), registryPanel(), eventsPanel());
+  const body = el('div');
+  const redraw = (): void => {
+    const view = tally.view();
+    body.replaceChildren(
+      sharingPanel(redraw),
+      nextPanel(view, redraw),
+      countsPanel(view),
+      registryPanel(view),
+      eventsPanel(view),
+    );
+  };
+  redraw();
+  // The page's first send attempt runs as it loads; show its result when it is in.
+  void firstFlush.then(redraw);
+  wrap.append(intro, body);
   return wrap;
 }
 
 const app = document.getElementById('app');
 if (!app) throw new Error('metrics: #app not found');
-measure.record('page_metrics');
+tally.record('page_metrics');
 mountShell(app, content());
 registerServiceWorker();
 log.info('shell mounted', 'metrics');

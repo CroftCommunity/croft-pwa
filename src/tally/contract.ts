@@ -31,7 +31,9 @@ export interface TallyRegistry {
   readonly app: string;
   readonly origins: readonly string[];
   readonly grain: Grain;
-  readonly metrics: Readonly<Record<string, { readonly type: string; readonly expires: string }>>;
+  readonly metrics: Readonly<
+    Record<string, { readonly type: string; readonly expires: string; readonly disclosure?: string }>
+  >;
 }
 
 /** The complete, exhaustive shape that may leave a device (§ 1). */

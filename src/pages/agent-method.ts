@@ -1,8 +1,8 @@
 import { mountChapter } from './chapter';
 import { AGENT_METHOD } from './standards-content';
-import { measure } from '../tally/measure';
+import { tally } from '../tally-app';
 
-measure.record('page_agent_method');
+tally.record('page_agent_method');
 mountChapter('agent-method', {
   title: 'Agent method',
   lede: 'How the work is done: test first, plans that record the why, and run summaries that carry the evidence.',

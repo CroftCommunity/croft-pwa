@@ -3,7 +3,7 @@
 // router — navigation is real links between real documents, native back button).
 import { VERSION } from './version';
 import { currentTheme, toggleTheme } from './theme';
-import { measure } from './tally/measure';
+import { tally } from './tally-app';
 import { mountUpdateToast } from './update-toast';
 
 /** Where the Croft mark points. Placeholder pending the brand-name resolution. */
@@ -62,7 +62,7 @@ function renderTopbar(): HTMLElement {
   paint();
   theme.addEventListener('click', () => {
     toggleTheme();
-    measure.record('feature_theme_toggle');
+    tally.record('feature_theme_toggle');
     paint();
   });
 

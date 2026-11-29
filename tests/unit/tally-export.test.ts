@@ -29,8 +29,8 @@ describe('croft-pwa/tally — the export path', () => {
     expect(paths.filter((p) => !allowedTop.has(p) && !p.startsWith('lib/'))).toEqual([]);
     expect(paths).toContain('lib/tally/index.js');
     expect(paths).toContain('lib/tally/index.d.ts');
-    // The trial's version-1 client runs at import and names croft-pwa's own pages; it must
-    // never ship. (Deleted in this increment's Phase 5.)
-    expect(paths.filter((p) => /lib\/tally\/(measure|store|registry|consent|expiry)\./.test(p))).toEqual([]);
+    // Exactly the library's modules: nothing of croft-pwa's own registry, switch or pages.
+    const modules = paths.filter((p) => /^lib\/tally\/.*\.js$/.test(p)).map((p) => p.slice('lib/tally/'.length));
+    expect(modules).toEqual(['contract.js', 'index.js', 'judge.js', 'ledger.js', 'tally.js', 'transport.js']);
   });
 });
