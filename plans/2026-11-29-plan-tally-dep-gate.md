@@ -1,7 +1,7 @@
 # Tally "1.2b": the dependency gate recognises our own code in an npm lockfile; `license` field
 
-**Status:** Quick plan (Pass 1 with gap analysis, Pass 3 gates, one session, 2026-11-29).
-Executing. Parent: `discovery/alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md` § M1
+**Status:** Built 2026-11-29 on `claude/tally-dep-gate`; PR open. Proved by unit tests and by
+the real script locally; **not yet observed in the live gate** (needs the merge, then a probe). Parent: `discovery/alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md` § M1
 (M0 finding D4). Carved out of `plans/2026-11-29-plan-tally-core.md`.
 
 ## Problem Statement
@@ -142,6 +142,35 @@ rule.
 
 ## Execution Log
 
+### Phase 1 — built 2026-11-29
+
+- **Red:** `ImportError: cannot import name 'npm_source_for'`; and the real script, unchanged,
+  on a scratch repo whose only dependency is a production git pin to this repo:
+  `BLOCK licence rung2=production UNKNOWN croft-pwa 0.1.0`.
+- **Green:** 70 unit tests (58 before). The suite's own guard caught my first placement of
+  the new class after the `__main__` guard, as it is there to do.
+- **The two fixtures through the real script** (local osv-scanner 2.3.5,
+  `dep_gate.py --enforce`): the pin to `CroftCommunity/croft-pwa` → exit 0, "0 blocking";
+  the same lockfile with the address changed to `someone-else/croft-pwa` → exit 1,
+  `BLOCK … UNKNOWN croft-pwa 0.1.0`.
+- **No other verdict moved.** Old and new script run over four real repos: arecipe, fun and
+  croft-pwa give byte-identical output; forage loses one advisory note (its dev-only pin of
+  this repo, previously noted as `UNKNOWN`, is now recognised as ours).
+- **Added beyond the plan:** `is_first_party_in(lockfile, read, …)`, so that "which lookup
+  for which lockfile" is a function a test reaches. A hand mutation that unwired the npm
+  branch had survived the unit tests while the lookup lived inline in `main()`.
+- **Hand mutations** (on a scratch copy; the worktree was committed and never edited): 16,
+  all killed after that change — fail-open on no match, bad JSON, non-dict packages; version
+  ignored; one source of several accepted; missing address tolerated; installed copy read as
+  root; root never ours; a marker containing a slash; each lookup unwired or crossed;
+  suffix match in place of basename.
+- Gate `npm run test`: exit 0 (520 unit, 123 e2e).
+
+**Still owed after merge:** a probe PR in a consumer repo showing the live `security / deps`
+check pass a production git pin (opened, read, closed, never merged); one sentence in
+`CroftC/.claude/SUPPLY-CHAIN.md` rule 7; the parent plan's log.
+
 ## Next pass
 
-Executing in this session.
+After the owner merges this PR: the probe, the SUPPLY-CHAIN.md sentence and the parent log,
+as listed at the end of the Execution Log.
