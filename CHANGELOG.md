@@ -18,6 +18,16 @@ Contexts: site · pds-walker · tally
   are the contract as pure functions. `src/measure/` is now `src/tally/`. Nothing a visitor
   sees changes: the Metrics page still builds the trial's version-1 payload and sends it
   nowhere.
+- **tally:** (2026-11-29) the client core, as the library `croft-pwa/tally` (unreleased
+  `0.1.0`): `createTally({ registry, storage, transport, sharing })` keeps a ledger of what
+  was counted and what the receiver confirmed and sends only the difference, one report per
+  period with a one-time ticket, retried unchanged until answered; `consoleTransport()` and
+  `httpTransport({ endpoint })`; one tab sends at a time; nothing is sent unless the report
+  was stored first; `stopSharing()` withdraws what is waiting.
+- **site:** (2026-11-29) the Metrics page shows the exact next report, each day's counts and
+  what became of them (sent, waiting, not added and why, not shared), and the last attempt.
+  Still nothing leaves the device. The trial's stored running totals and its local device
+  and session identifiers are removed from the browser; the sharing choice is kept.
 
 ## [pds-walker 0.1.0] — 2026-09-08
 

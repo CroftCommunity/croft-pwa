@@ -1,7 +1,8 @@
 # Tally increment 1.2: the client core — a ledger of what has been sent, two transports, and the package export
 
-**Status:** Pass 1, a reduced Pass 2 (one independent reviewer; twelve findings, all folded
-in) and Pass 3 gates done 2026-11-29. Phases 1 and 3 built; executing. Parent:
+**Status:** Phases 1–6 built 2026-11-29 on `claude/tally-core`; PR open, not merged. Pass 1,
+a reduced Pass 2 (one independent reviewer; twelve findings, all folded in) and Pass 3 ran
+first. Parent:
 `discovery/alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md` § M1, increment 1.2.
 Previous increment: `plans/2026-11-29-plan-tally-contract-and-rename.md` (landed, #32).
 
@@ -451,9 +452,65 @@ design no longer depends on it for send state.
 
 ## Execution Log
 
+### Phases 1–6 — built 2026-11-29 (evidence: `RUN-TALLY-02-SUMMARY.md`)
+
+- **Phase 1 delivered** `09ebdff`: the export. **Phase 3** `2aad88c`: transports and the fake
+  receiver (built before Phase 2, while the review of the ledger ran). **Phase 2** `b82a1f5`:
+  the ledger, to the revised design. **Phase 4** `be0a0ac`: `createTally`. **Phase 5**
+  `caa6791`: croft-pwa on its own export, version 1 deleted. **Phase 6**: mutation testing,
+  three rounds.
+- Gate `npm run test`: exit 0 — 520 unit tests, 123 e2e (run on the final commit; see the
+  PR's `gate` check).
+
+**Test-first, stated honestly.** Each phase's test file was written before its module.
+Red runs seen: the export (`Missing "./tally" specifier`), the transports (`actionForStatus
+is not a function`), `periodOf`, and the Metrics page (4 of 5 failing against the version-1
+page). For the ledger and `createTally` the suites were first run only after the module
+existed, so their first run was green apart from two tests whose expectations were mine and
+wrong (the five-minute rule after a retry; a clock advanced before a reply was settled).
+Mutation testing is therefore the evidence that those suites can fail, and it found real
+weaknesses: assertions written with `toMatchObject({ x: {} })`, which match any value.
+
+**Added beyond the plan (each with a test):**
+- A reply is a verdict only when it is the receiver's own JSON and agrees with its status
+  (captive portals). Contract § 4 amended.
+- A period that has not started by tomorrow (a device clock that was set back) is held, not
+  sent to be refused as `future`.
+- `start()` resolves with the first flush so a page can redraw.
+- The registry type carries an optional `disclosure`.
+
+**Deviations:** `README.md` was not changed (it names pds-walker only in passing; the package
+list is updated when `tally-v0.1.0` is cut). croft-pwa's registry is two files
+(`src/tally-registry.ts` data, `src/tally-app.ts` instance) so a unit test can read the data
+without a browser. Validation "by hand in a browser" was a scripted real-browser run at
+390px with the stored values printed and the page captured and read, not a person clicking.
+
+**Mutation testing** (`npx --no-install stryker run --mutate
+'src/tally/ledger.ts,src/tally/transport.ts,src/tally/tally.ts'`): round 1, 501 mutants, 79
+survived and 51 uncovered; round 3, 581 mutants, 17 survived and 3 uncovered, 96.67%.
+Real gaps closed between rounds: exact assertions in place of ones that matched anything;
+the default logger, lock and ticket; half-verdict replies; ordering of periods that start on
+the same day (and the hand-written comparators replaced by one helper); a store that ignores
+writes after earlier sends; a cleared counts key; log wording and levels; `start` inside the
+five-minute wait; a tab with no browser lock. The 20 that remain:
+- *Equivalent* — `parse`: a null or non-object value throws inside the `try` and lands on the
+  same empty result (3); `split`: the sentinel default is not a name (2); `settle`: an
+  `undefined` reason is the same stored JSON (1), `nothingAdded` already implies a reason
+  exists (3); `duePeriods`: `now − null` is a large number, which is "not held" (1);
+  `write`: a second failing `setItem` is caught the same way (1); `nextReports`: an empty
+  options object means "nothing held", which `force` also means (1); transport: an unparseable
+  or non-object reply falls through to the same "unreadable reply" (2).
+- *Unreachable in one tab* — `openReport` returning no flight for a period `duePeriods` just
+  listed (4), and a stored period name that is not a period surviving `prune` (2). Both need
+  another tab to write between two reads; kept as guards.
+
+**Not done here, by plan:** the dependency gate and `license` field ("1.2b", waits on the
+owner); default-on sharing, the privacy signal, the clear control, the panel as an export
+(1.3); timings, region, moves (1.4); the HTTP transport in a browser against a real receiver
+(M4).
+
 ## Next pass
 
-Reduced Pass 2 in progress (one reviewer on the ledger), then execution in this session.
-To resume: `/phase-plan execute /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/croft-pwa/plans/2026-11-29-plan-tally-core.md`
-— branch `claude/tally-core`, worktree
-`/Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/croft-pwa`, base `fb96282`.
+This plan is complete once its PR merges (owner's call). Next, each with its own plan:
+increment 1.3 (`/phase-plan pass1 tally M1 increment 1.3 in croft-pwa — parent plan /Users/cpettet/git/chasemp/CroftC/discovery/alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md`),
+"1.2b" once the owner names the licence identifier, and M2 (the receiver, croft-stack).
