@@ -10,7 +10,7 @@ export default defineConfig({
     alias: { 'croft-pwa/pds-walker': fileURLToPath(new URL('./src/pds-walker/index.ts', import.meta.url)) },
   },
   test: {
-    include: ['tests/unit/pds-walker-*.test.ts'],
+    include: ['tests/unit/pds-walker-*.test.ts', 'tests/unit/tally-contract.test.ts'],
     environment: 'node',
   },
 });

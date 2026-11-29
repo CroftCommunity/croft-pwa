@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { META, METRICS } from '../../src/measure/registry';
-import { isActive, yearMonth, isoDay } from '../../src/measure/expiry';
+import { META, METRICS } from '../../src/tally/registry';
+import { isActive, yearMonth, isoDay } from '../../src/tally/expiry';
 
 describe('metric registry', () => {
   it('declares a plain-language disclosure and an expiry for every metric', () => {

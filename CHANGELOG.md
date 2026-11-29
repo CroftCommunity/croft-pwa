@@ -7,7 +7,17 @@ sections are months, each entry dated by its landing. Per `CroftC/.claude/CHANGE
 the branch that changes something a consumer runs adds its entry here before it lands.
 Started 2026-08-29; earlier history is in `git log`.
 
-Contexts: site · pds-walker
+Contexts: site · pds-walker · tally
+
+## 2026-11
+
+- **tally:** (2026-11-29) the usage-count report format is written down and checkable.
+  `docs/TALLY-CONTRACT.md` is version 2 of the contract (accepted by the owner);
+  `tests/fixtures/tally/v2/` holds 65 hand-written reports with the answer each must get,
+  readable by a program in any language; `src/tally/contract.ts` and `src/tally/judge.ts`
+  are the contract as pure functions. `src/measure/` is now `src/tally/`. Nothing a visitor
+  sees changes: the Metrics page still builds the trial's version-1 payload and sends it
+  nowhere.
 
 ## [pds-walker 0.1.0] — 2026-09-08
 

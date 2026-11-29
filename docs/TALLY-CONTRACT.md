@@ -1,10 +1,15 @@
-# Tally wire contract, version 2 (DRAFT from M0 — not yet in force)
+# Tally wire contract, version 2
+
+**Accepted by the owner 2026-11-29.** Until the receiver's first release, a change is made
+here together with its cases; after that release, a change is a new version beside this one.
 
 Written by hand from the decisions in
 `discovery/alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md` (R1–R23) and the M0
-probes beside this file. Nothing here was produced by running client or receiver code, so
-`fixtures.json` is an independent statement of what is right. It moves to its real home in
-M1 increment 1.1; until then nothing depends on it.
+probes in `spike/tally-m0/`. The cases in `tests/fixtures/tally/v2/fixtures.json` were also
+written by hand, never by running client or receiver code, so they are an independent
+statement of what is right. `src/tally/judge.ts` is this document as a function, and every
+case is run through it (`tests/unit/tally-contract.test.ts`); the receiver in croft-stack
+runs the same file.
 
 ## The story
 
@@ -34,6 +39,9 @@ Content-Type: text/plain
 | `period` | One UTC period: a day `YYYY-MM-DD`, an ISO week `YYYY-Www`, or a month `YYYY-MM`. A real calendar value. |
 | `ticket` | 16 random bytes, base64url without padding: `^[A-Za-z0-9_-]{22}$`. Made fresh for each new report; reused unchanged when that same report is retried. Never derived from anything about the device. |
 | `counts` | An object of name → whole number from 1 to 1000. At least one entry. These are counts **not yet confirmed**, never running totals. |
+
+A sender writes whole numbers without a fraction or exponent (`3`, never `3.0`). What a
+receiver does with `3.0` is not specified and no case tests it.
 
 No other field is allowed. A report with an extra field is refused, so nothing can ride
 along unseen.
@@ -103,7 +111,8 @@ again that day.
 
 ## 3. The registry an app publishes
 
-Each app serves `tally-registry.json` at its own origin (see `registry.example.json`). It is
+Each app serves `tally-registry.json` at its own origin (see
+`tests/fixtures/tally/v2/registry.example.json`). It is
 the public statement of what the app counts, and the receiver holds a pinned copy.
 
 | Field | Rule |
@@ -130,7 +139,7 @@ In this order. "Refuse" means nothing is added.
 |---|---|---|---|---|
 | 1 | Body larger than 65,536 bytes | refuse | 413 | `too_large` |
 | 2 | More than 30 reports in the last hour from this address (bucket of 30, refilled one per two minutes) | refuse, client retries later | 429 | `rate` |
-| 3 | Not JSON, not an object, a missing field, an extra field, `v` not 2 | refuse | 400 | `malformed` |
+| 3 | Not JSON, not an object, a missing field, an extra field, a field of the wrong JSON type (`v` a number, `app` `period` `ticket` strings, `counts` an object and not an array), `v` not 2 | refuse | 400 | `malformed` |
 | 4 | `app` not known | refuse | 400 | `unknown_app` |
 | 5 | `Origin` present and not one of the app's origins | refuse | 403 | `origin` |
 | 6 | The app's `accept` switch is off | answer and discard | 200 | — (`discarded: true`) |
@@ -143,11 +152,20 @@ In this order. "Refuse" means nothing is added.
 | 13 | `ticket` already added | answer, add nothing | 200 | — (`repeat: true`) |
 | 14 | A name is not declared for this app | drop that name, keep the rest | 200 | listed under `dropped.undeclared` |
 | 15 | A name's `expires` is before today (UTC) | drop that name, keep the rest | 200 | listed under `dropped.expired` |
-| 16 | Period is finer than the app's declared grain | fold into the declared grain's period (a day into its ISO week or month) | 200 | `stored_as` gives the period used |
+| 16 | Period is a day and the app's declared grain is week or month | fold the day into its ISO week or its month | 200 | `stored_as` gives the period used |
 | 17 | Otherwise | add each remaining count to `(app, period, name)`; remember the ticket | 200 | — |
 
-The reply is `text/plain` JSON with `Access-Control-Allow-Origin` set to the request's
-origin when it is one of the app's:
+A week or a month is always stored as sent, whatever the app's grain: a month cannot be
+split into days, and a week can straddle two months so it is never folded into one. When two
+checks would both fail, the earlier one in the table names the reason.
+
+The reply is `text/plain` JSON, and **every reply, accepted or refused, carries
+`Access-Control-Allow-Origin: *`**. *Why every reply:* a browser hides a reply that lacks the
+header, and the client would then see "no readable reply" and retry for 35 days a report the
+receiver has refused for good (a malformed one, or one from an origin the app did not
+register). The reply holds nothing private — it echoes names the sender just sent — and the
+request carries no cookies, so letting any page read it gives nothing away. The origin check
+in step 5 is unchanged.
 
 ```
 {"ok":true,"added":2,"stored_as":"2026-11-29","dropped":{"undeclared":[],"expired":[]}}
@@ -207,3 +225,27 @@ On disk: `(app, period, name) → count`, and per-app counters of what it droppe
 rate-limited and saw repeated. In memory only: tickets for periods still inside the
 look-back, and the rate limiter's per-address buckets. Never, anywhere: a report, an address,
 a user-agent, or the time a report arrived.
+
+## 7. The cases file
+
+`tests/fixtures/tally/v2/fixtures.json` is read by this repo's tests and by the receiver's.
+A program needs no sentence in it to run a case.
+
+| Field | Meaning |
+|---|---|
+| `registries` | Name → `{ "file": … }` (a registry file beside it) or `{ "base": <name>, "app", "origins", "grain" }` (the base registry with those three fields replaced). |
+| `cases[].today` | The receiver's UTC date for this case. |
+| `cases[].origin` | The `Origin` header, or `null` for none. |
+| `cases[].body` | The request body as a JSON value, sent as its JSON text. |
+| `cases[].raw` | Instead of `body`: the request body as a literal string. |
+| `cases[].raw_bytes` | Instead of `body`: a body of that many filler bytes (the letter `x`). |
+| `cases[].counts_generated` | With `body`: replace `counts` with `<prefix>1` … `<prefix><count>`, each 1. |
+| `cases[].state` | The receiver's situation when it differs from the default: `seen_tickets` (tickets already added), `accept` (`false` = the app's switch is off), `rate_limited` (`true` = this address is over its limit). Default: no ticket seen, accept on, under the limit. |
+| `cases[].given`, `expect.why` | For people. Never needed to run the case. |
+| `expect.status`, `expect.reply` | The exact status and reply JSON. |
+| `expect.reply_includes` | Instead of `reply`: fields the reply must contain, used where the full reply would be a long generated list. With it, `dropped_undeclared_count` gives the length of `dropped.undeclared`. |
+| `expect.totals` | Every `[app, period, name, n]` added, in any order; `[]` when nothing is. |
+| `client_cases` | Tables for pure functions in the library: input, then expected output. |
+
+`dropped.undeclared` and `dropped.expired` are sorted by code unit, so replies compare
+exactly.

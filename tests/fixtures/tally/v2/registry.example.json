@@ -8,6 +8,7 @@
     "page_recipe":   { "type": "page",    "expires": "2027-12-31", "disclosure": "That a recipe page was opened (not which recipe)" },
     "page_old":      { "type": "page",    "expires": "2026-06-30", "disclosure": "That the old screen was opened" },
     "feature_theme": { "type": "feature", "expires": "2027-12-31", "disclosure": "That the light/dark switch was used" },
+    "feature_old":   { "type": "feature", "expires": "2026-06-30", "disclosure": "That the old switch was used" },
     "time_fcp":      { "type": "timing",  "expires": "2027-12-31", "disclosure": "How long until something first appeared (broad ranges)" },
     "time_search":   { "type": "timing",  "expires": "2027-12-31", "disclosure": "How long a search took (broad ranges)" },
     "nav_recipe__to__meals": { "type": "move", "expires": "2027-12-31", "disclosure": "That someone went from a recipe to the meal planner" },

@@ -12,7 +12,7 @@ import {
 import { currentTheme, toggleTheme, type Theme } from '../theme';
 import { VERSION } from '../version';
 import { log } from '../log';
-import { measure } from '../measure/measure';
+import { measure } from '../tally/measure';
 
 const CROFT_HOME = 'https://croft.ing';
 

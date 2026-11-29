@@ -1,6 +1,6 @@
 import { mountChapter } from './chapter';
 import { CONTENT_FETCH } from './standards-content';
-import { measure } from '../measure/measure';
+import { measure } from '../tally/measure';
 
 measure.record('page_content_fetch');
 mountChapter('content-fetch', {

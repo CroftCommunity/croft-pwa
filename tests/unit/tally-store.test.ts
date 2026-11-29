@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { LocalStore, serialiseFlush, validateWirePayload } from '../../src/measure/store';
+import { LocalStore, serialiseFlush, validateWirePayload } from '../../src/tally/store';
 
 describe('LocalStore — the local/wire boundary', () => {
   it('records rich events locally and bumps counters', () => {

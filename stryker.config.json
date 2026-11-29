@@ -6,7 +6,9 @@
     "src/pds-walker/transport/limiter.ts",
     "src/pds-walker/transport/pds.ts",
     "src/pds-walker/transport/resolve.ts",
-    "src/pds-walker/walker.ts"
+    "src/pds-walker/walker.ts",
+    "src/tally/contract.ts",
+    "src/tally/judge.ts"
   ],
   "testRunner": "vitest",
   "vitest": {

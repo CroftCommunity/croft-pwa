@@ -1,6 +1,6 @@
 import { mountChapter } from './chapter';
 import { CHASSIS } from './standards-content';
-import { measure } from '../measure/measure';
+import { measure } from '../tally/measure';
 
 measure.record('page_chassis');
 mountChapter('chassis', {

@@ -4,7 +4,7 @@ import { registerServiceWorker } from '../sw-register';
 import { log } from '../log';
 import { GUIDE } from './guide-content';
 import { renderGuide } from './user-guide-view';
-import { measure } from '../measure/measure';
+import { measure } from '../tally/measure';
 
 const app = document.getElementById('app');
 if (!app) throw new Error('user-guide: #app not found');
