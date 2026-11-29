@@ -1,0 +1,209 @@
+# Tally wire contract, version 2 (DRAFT from M0 — not yet in force)
+
+Written by hand from the decisions in
+`discovery/alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md` (R1–R23) and the M0
+probes beside this file. Nothing here was produced by running client or receiver code, so
+`fixtures.json` is an independent statement of what is right. It moves to its real home in
+M1 increment 1.1; until then nothing depends on it.
+
+## The story
+
+Alice opens a recipe. Her browser adds one to `page_recipe` for today (a UTC day) in its own
+storage. Next time a page of the app is open, the app posts what it has not yet had
+confirmed. The receiver adds those numbers into its totals and answers "added". Only then
+does the app mark them sent. If no answer comes, the app keeps the same report, with the
+same ticket, and tries again later; the receiver recognises the ticket and does not add it
+twice.
+
+## 1. The report
+
+One HTTP request per period:
+
+```
+POST https://<receiver>/v1/report
+Content-Type: text/plain
+(no cookies, no Referer)
+
+{"v":2,"app":"arecipe","period":"2026-11-29","ticket":"q3Zt0yR7mVQe1hX2a9KfLw","counts":{"page_recipe":3,"time_fcp__le_1000":2}}
+```
+
+| Field | Rule |
+|---|---|
+| `v` | The number 2. |
+| `app` | The app's short name, as in its registry. `^[a-z][a-z0-9-]{1,31}$`. |
+| `period` | One UTC period: a day `YYYY-MM-DD`, an ISO week `YYYY-Www`, or a month `YYYY-MM`. A real calendar value. |
+| `ticket` | 16 random bytes, base64url without padding: `^[A-Za-z0-9_-]{22}$`. Made fresh for each new report; reused unchanged when that same report is retried. Never derived from anything about the device. |
+| `counts` | An object of name → whole number from 1 to 1000. At least one entry. These are counts **not yet confirmed**, never running totals. |
+
+No other field is allowed. A report with an extra field is refused, so nothing can ride
+along unseen.
+
+**Why `text/plain`:** measured in M0 (D2, Chromium 149, WebKit 26.5, Firefox 151): a
+cross-site POST with a `text/plain` body is sent without a preflight request and its reply
+is readable when the receiver answers with `Access-Control-Allow-Origin`. With
+`application/json` every report costs a second (OPTIONS) request.
+
+**What else travels with any web request**, and what is done about each (D2 measured the
+first three):
+
+| Item | Sent? | Handling |
+|---|---|---|
+| `Origin` header | Always | Checked against the app's registered origins as tidiness, never stored. |
+| `Referer` header (the page's address) | By default **yes** | The client sets `referrerPolicy: 'no-referrer'`; measured: the header is then absent. |
+| Cookies | No (none exist; `credentials: 'omit'` set anyway) | — |
+| `User-Agent`, `Accept-Language` | Yes | Never read, stored or logged. |
+| The connection's address | Yes, to any server | Used in memory for the rate limit, never written or logged (R2). |
+
+The app's usage page lists these in plain words beside the report preview: they are not in
+the report, the app cannot stop a browser sending them, and the receiver does not keep them.
+
+## 2. Names
+
+A name matches `^[a-z][a-z0-9]*(_[a-z0-9]+)*(__[a-z0-9]+(_[a-z0-9]+)*)*$` and is at most 64
+characters. A double underscore separates parts.
+
+| Kind | Declared in the registry as | Names on the wire |
+|---|---|---|
+| page | `page_<id>` | the same |
+| feature | `feature_<id>` | the same |
+| timing | `time_<id>` | `time_<id>__<bucket>`, one of seven buckets |
+| move | `nav_<from>__to__<to>` | the same |
+| region | `active_day` | `active_day__<region>`, one of six regions |
+
+**Timing buckets** (milliseconds; a value belongs to the first bucket it does not exceed):
+`le_250`, `le_500`, `le_1000`, `le_2000`, `le_4000`, `le_8000`, `gt_8000`. So 1000 →
+`le_1000`, 1001 → `le_2000`, 8000 → `le_8000`, 8001 → `gt_8000`. *Why these edges:* doubling
+gives even resolution on a log scale with seven names per timing, and puts edges at the one-,
+two- and four-second marks people already reason in. The edges never change; a new set would
+be a new contract version.
+
+**Common timings every app may turn on** (D7: all three engines expose each):
+`time_load` (navigation `loadEventEnd`), `time_fcp` (first contentful paint), `time_lcp`
+(largest contentful paint, final value when the page is first hidden or 10 s after load,
+whichever is first). `first-paint` is Chromium-only and is not used. A browser that does not
+expose an entry records nothing for it.
+
+**Regions:** `africa`, `americas`, `asia`, `europe`, `pacific`, `other`. The client takes
+`Intl.DateTimeFormat().resolvedOptions().timeZone`, and if it has the form `<word>/<rest>`
+looks `<word>` up in this closed table; anything else is `other`:
+
+| First word | Region |
+|---|---|
+| `Africa` | `africa` |
+| `America` | `americas` |
+| `Asia` | `asia` |
+| `Europe` | `europe` |
+| `Australia`, `Pacific` | `pacific` |
+| `Antarctica`, `Arctic`, `Atlantic`, `Indian`, and every other value | `other` |
+
+*Why a table:* D5/D7 measured ten first words across 418 zones; `Arctic` is one town;
+Chromium reports `+00:00` for a `GMT` setting and both engines report a bare `UTC`.
+`active_day__<region>` goes up by one the first time the app is used on a UTC day, and not
+again that day.
+
+## 3. The registry an app publishes
+
+Each app serves `tally-registry.json` at its own origin (see `registry.example.json`). It is
+the public statement of what the app counts, and the receiver holds a pinned copy.
+
+| Field | Rule |
+|---|---|
+| `v` | 1 |
+| `app` | The short name. |
+| `origins` | The exact origins the app is served from. |
+| `grain` | `day` (default), `week` or `month`. |
+| `metrics` | Declared name → `{ type, expires (YYYY-MM-DD), disclosure }`. |
+
+An app may declare at most **512 wire names** after expanding timings (×7) and region (×6).
+*Why 512:* the largest planned registry is fun's — about twenty games at three features and
+one timing each, plus the common timings and region, roughly 230 names — so 512 leaves room
+to double while keeping one app's totals to 512 rows per period and making "declare every
+possible move" (ten pages allow ninety) impossible to do by accident.
+
+**Deploy order:** the receiver's pinned copy is updated before the app ships a new name.
+
+## 4. What the receiver does with a report
+
+In this order. "Refuse" means nothing is added.
+
+| # | Check | Outcome | Status | `reason` |
+|---|---|---|---|---|
+| 1 | Body larger than 65,536 bytes | refuse | 413 | `too_large` |
+| 2 | More than 30 reports in the last hour from this address (bucket of 30, refilled one per two minutes) | refuse, client retries later | 429 | `rate` |
+| 3 | Not JSON, not an object, a missing field, an extra field, `v` not 2 | refuse | 400 | `malformed` |
+| 4 | `app` not known | refuse | 400 | `unknown_app` |
+| 5 | `Origin` present and not one of the app's origins | refuse | 403 | `origin` |
+| 6 | The app's `accept` switch is off | answer and discard | 200 | — (`discarded: true`) |
+| 7 | `ticket` wrong shape | refuse | 400 | `ticket` |
+| 8 | `period` wrong shape or not a real date | refuse | 400 | `period` |
+| 9 | Period's last day is more than 35 days before today (UTC) | refuse for good | 410 | `too_old` |
+| 10 | Period's first day is after tomorrow (UTC) | refuse | 400 | `future` |
+| 11 | `counts` empty, or more than 512 names | refuse | 400 | `names` |
+| 12 | Any name fails the grammar, or any count is not a whole number from 1 to 1000 | refuse | 400 | `count_or_name` |
+| 13 | `ticket` already added | answer, add nothing | 200 | — (`repeat: true`) |
+| 14 | A name is not declared for this app | drop that name, keep the rest | 200 | listed under `dropped.undeclared` |
+| 15 | A name's `expires` is before today (UTC) | drop that name, keep the rest | 200 | listed under `dropped.expired` |
+| 16 | Period is finer than the app's declared grain | fold into the declared grain's period (a day into its ISO week or month) | 200 | `stored_as` gives the period used |
+| 17 | Otherwise | add each remaining count to `(app, period, name)`; remember the ticket | 200 | — |
+
+The reply is `text/plain` JSON with `Access-Control-Allow-Origin` set to the request's
+origin when it is one of the app's:
+
+```
+{"ok":true,"added":2,"stored_as":"2026-11-29","dropped":{"undeclared":[],"expired":[]}}
+{"ok":false,"reason":"too_old"}
+```
+
+**What the client does with each reply:**
+
+| Reply | Client |
+|---|---|
+| 200 (added, repeat or discarded) | marks that report's counts sent; forgets the ticket |
+| 400, 403, 410, 413 | drops that report for good and shows the reason on the usage page; retrying cannot help |
+| 429, 5xx, no reply, unreadable reply | keeps the report and its ticket unchanged; tries again later |
+
+**The numbers, with reasons:**
+
+| Number | Value | Why |
+|---|---|---|
+| Look-back | 35 days | Covers someone who returns once a month (31 days) with a few days' slack. It also bounds how long a finished day can still change and how long tickets are remembered. |
+| Names per app | 512 | See § 3. |
+| Names per report | 512 | The app's own cap; a report can never legitimately carry more. |
+| Count per name per report | 1 to 1000 | One device's use of one thing in one period. A thousand page views in a day by one device is already implausible; a larger number is a bug or abuse. |
+| Body | 65,536 bytes | 512 names of 64 characters with their counts is about 40 KiB; the cap is the next round size above that. |
+| Rate | 30 reports an hour per address | The client sends at most once every five minutes (twelve an hour) plus one per older unconfirmed period, so 30 leaves room for a few devices behind one address. A larger shared network sees `429` and retries later; nothing is lost. |
+| Clock slack | +1 day | A device clock or time zone that is ahead must not have its reports refused. |
+
+**The abuse bound, as arithmetic (R22):** one address can add at most 30 × 24 = 720 reports a
+day, each raising one name by at most 1000, so **720,000 per name per day per address**. That
+is far above any honest total these apps will see, and it is stated so nobody mistakes the
+rate limit for protection against inflation: it bounds the receiver's work, not the
+credibility of a number. Inflation is caught by a person reading `show` (a counter that jumps
+by orders of magnitude, a spike in reports from nowhere) and removed with `forget` (R20).
+
+## 5. Client rules that make the contract hold
+
+- **Time:** days, weeks and months are UTC. The period of a count is decided when it is
+  recorded, not when the page loaded.
+- **When to send:** while a page is open — on load and on return to view — if sharing is in
+  force and at least five minutes have passed since the last confirmed send, or an older
+  period has unconfirmed counts. Never as the page is put away.
+- **How:** `fetch` with `method: 'POST'`, `Content-Type: text/plain`,
+  `referrerPolicy: 'no-referrer'`, `credentials: 'omit'`, `cache: 'no-store'`.
+- **Ledger:** per `(app, period)`: what has been recorded, what is confirmed, and at most one
+  report in flight with its ticket and exact counts. Storage is re-read before every record
+  and every send. A report in flight is never changed; new counts wait for the next report.
+- **Old periods:** a period more than 35 days old is dropped unsent, and the usage page says
+  how many counts were dropped.
+- **Sharing off:** everything recorded so far is marked not-to-be-sent. **Clear:** local
+  history and unconfirmed counts are removed.
+- **Privacy signal:** `navigator.globalPrivacyControl === true` sets the default to off when
+  the user has made no choice. D7: the property is absent in Chromium 149 and present in
+  WebKit 26.5 and Firefox 151, so tests set it explicitly.
+
+## 6. What the receiver keeps
+
+On disk: `(app, period, name) → count`, and per-app counters of what it dropped, refused,
+rate-limited and saw repeated. In memory only: tickets for periods still inside the
+look-back, and the rate limiter's per-address buckets. Never, anywhere: a report, an address,
+a user-agent, or the time a report arrived.

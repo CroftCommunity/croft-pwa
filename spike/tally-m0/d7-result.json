@@ -1,0 +1,137 @@
+{
+  "chromium": {
+    "version": "149.0.7827.55",
+    "zones": {
+      "UTC": "UTC",
+      "Etc/UTC": "UTC",
+      "Europe/Berlin": "Europe/Berlin",
+      "America/Sao_Paulo": "America/Sao_Paulo",
+      "Arctic/Longyearbyen": "Arctic/Longyearbyen",
+      "Asia/Calcutta": "Asia/Calcutta",
+      "US/Pacific": "America/Los_Angeles",
+      "GMT": "+00:00"
+    },
+    "page": {
+      "supportedEntryTypes": [
+        "element",
+        "event",
+        "first-input",
+        "largest-contentful-paint",
+        "layout-shift",
+        "long-animation-frame",
+        "longtask",
+        "mark",
+        "measure",
+        "navigation",
+        "paint",
+        "resource",
+        "visibility-state"
+      ],
+      "navigation": {
+        "responseStart": 4,
+        "domContentLoadedEventEnd": 11,
+        "loadEventEnd": 12,
+        "type": "navigate"
+      },
+      "paint": [
+        {
+          "name": "first-paint",
+          "t": 32
+        },
+        {
+          "name": "first-contentful-paint",
+          "t": 32
+        }
+      ],
+      "lcp": 32,
+      "gpcProperty": false,
+      "gpcValue": null,
+      "dnt": null,
+      "timeZone": "America/Chicago"
+    }
+  },
+  "webkit": {
+    "version": "26.5",
+    "zones": {
+      "UTC": "UTC",
+      "Etc/UTC": "UTC",
+      "Europe/Berlin": "Europe/Berlin",
+      "America/Sao_Paulo": "America/Sao_Paulo",
+      "Arctic/Longyearbyen": "Arctic/Longyearbyen",
+      "Asia/Calcutta": "Asia/Kolkata",
+      "US/Pacific": "America/Los_Angeles",
+      "GMT": "UTC"
+    },
+    "page": {
+      "supportedEntryTypes": [
+        "event",
+        "first-input",
+        "largest-contentful-paint",
+        "mark",
+        "measure",
+        "navigation",
+        "paint",
+        "resource"
+      ],
+      "navigation": {
+        "responseStart": 2,
+        "domContentLoadedEventEnd": 21,
+        "loadEventEnd": 24,
+        "type": "navigate"
+      },
+      "paint": [
+        {
+          "name": "first-contentful-paint",
+          "t": 26
+        }
+      ],
+      "lcp": 26,
+      "gpcProperty": true,
+      "gpcValue": false,
+      "dnt": null,
+      "timeZone": "America/Chicago"
+    }
+  },
+  "firefox": {
+    "version": "151.0",
+    "zones": {
+      "UTC": "UTC",
+      "Etc/UTC": "context refused: Error: browser.newContext: Protocol error (Browser.setTimezoneOverride): Invalid",
+      "Europe/Berlin": "Europe/Berlin",
+      "America/Sao_Paulo": "America/Sao_Paulo",
+      "Arctic/Longyearbyen": "Arctic/Longyearbyen",
+      "Asia/Calcutta": "context refused: Error: browser.newContext: Protocol error (Browser.setTimezoneOverride): Invalid",
+      "US/Pacific": "context refused: Error: browser.newContext: Protocol error (Browser.setTimezoneOverride): Invalid",
+      "GMT": "context refused: Error: browser.newContext: Protocol error (Browser.setTimezoneOverride): Invalid"
+    },
+    "page": {
+      "supportedEntryTypes": [
+        "event",
+        "first-input",
+        "largest-contentful-paint",
+        "mark",
+        "measure",
+        "navigation",
+        "paint",
+        "resource"
+      ],
+      "navigation": {
+        "responseStart": 16,
+        "domContentLoadedEventEnd": 79,
+        "loadEventEnd": 113,
+        "type": "navigate"
+      },
+      "paint": [
+        {
+          "name": "first-contentful-paint",
+          "t": 114
+        }
+      ],
+      "lcp": 114,
+      "gpcProperty": true,
+      "gpcValue": false,
+      "dnt": "unspecified",
+      "timeZone": "America/Chicago"
+    }
+  }
+}

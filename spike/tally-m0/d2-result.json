@@ -1,0 +1,326 @@
+{
+  "chromium": {
+    "version": "149.0.7827.55",
+    "cases": [
+      {
+        "case": "text/plain, receiver sends NO allow-origin",
+        "page": {
+          "readable": false,
+          "error": "TypeError: Failed to fetch"
+        },
+        "receiverSaw": [
+          {
+            "method": "POST",
+            "ct": "text/plain",
+            "origin": "http://127.0.0.1:4801",
+            "referer": "http://127.0.0.1:4801/",
+            "cookie": null,
+            "ua": true,
+            "bodyArrived": true
+          }
+        ]
+      },
+      {
+        "case": "text/plain, receiver sends allow-origin",
+        "page": {
+          "readable": true,
+          "status": 200,
+          "text": "ack"
+        },
+        "receiverSaw": [
+          {
+            "method": "POST",
+            "ct": "text/plain",
+            "origin": "http://127.0.0.1:4801",
+            "referer": "http://127.0.0.1:4801/",
+            "cookie": null,
+            "ua": true,
+            "bodyArrived": true
+          }
+        ]
+      },
+      {
+        "case": "application/json, receiver sends allow-origin",
+        "page": {
+          "readable": true,
+          "status": 200,
+          "text": "ack"
+        },
+        "receiverSaw": [
+          {
+            "method": "OPTIONS",
+            "ct": null,
+            "origin": "http://127.0.0.1:4801",
+            "referer": "http://127.0.0.1:4801/",
+            "cookie": null,
+            "ua": true,
+            "bodyArrived": false
+          },
+          {
+            "method": "POST",
+            "ct": "application/json",
+            "origin": "http://127.0.0.1:4801",
+            "referer": "http://127.0.0.1:4801/",
+            "cookie": null,
+            "ua": true,
+            "bodyArrived": true
+          }
+        ]
+      },
+      {
+        "case": "text/plain + keepalive, allow-origin",
+        "page": {
+          "readable": true,
+          "status": 200,
+          "text": "ack"
+        },
+        "receiverSaw": [
+          {
+            "method": "POST",
+            "ct": "text/plain",
+            "origin": "http://127.0.0.1:4801",
+            "referer": "http://127.0.0.1:4801/",
+            "cookie": null,
+            "ua": true,
+            "bodyArrived": true
+          }
+        ]
+      },
+      {
+        "case": "text/plain, referrerPolicy no-referrer, credentials omit",
+        "page": {
+          "readable": true,
+          "status": 200,
+          "text": "ack"
+        },
+        "receiverSaw": [
+          {
+            "method": "POST",
+            "ct": "text/plain",
+            "origin": "http://127.0.0.1:4801",
+            "referer": null,
+            "cookie": null,
+            "ua": true,
+            "bodyArrived": true
+          }
+        ]
+      }
+    ]
+  },
+  "webkit": {
+    "version": "26.5",
+    "cases": [
+      {
+        "case": "text/plain, receiver sends NO allow-origin",
+        "page": {
+          "readable": false,
+          "error": "TypeError: Load failed"
+        },
+        "receiverSaw": [
+          {
+            "method": "POST",
+            "ct": "text/plain",
+            "origin": "http://127.0.0.1:4801",
+            "referer": "http://127.0.0.1:4801/",
+            "cookie": null,
+            "ua": true,
+            "bodyArrived": true
+          }
+        ]
+      },
+      {
+        "case": "text/plain, receiver sends allow-origin",
+        "page": {
+          "readable": true,
+          "status": 200,
+          "text": "ack"
+        },
+        "receiverSaw": [
+          {
+            "method": "POST",
+            "ct": "text/plain",
+            "origin": "http://127.0.0.1:4801",
+            "referer": "http://127.0.0.1:4801/",
+            "cookie": null,
+            "ua": true,
+            "bodyArrived": true
+          }
+        ]
+      },
+      {
+        "case": "application/json, receiver sends allow-origin",
+        "page": {
+          "readable": true,
+          "status": 200,
+          "text": "ack"
+        },
+        "receiverSaw": [
+          {
+            "method": "OPTIONS",
+            "ct": null,
+            "origin": "http://127.0.0.1:4801",
+            "referer": "http://127.0.0.1:4801/",
+            "cookie": null,
+            "ua": true,
+            "bodyArrived": false
+          },
+          {
+            "method": "POST",
+            "ct": "application/json",
+            "origin": "http://127.0.0.1:4801",
+            "referer": "http://127.0.0.1:4801/",
+            "cookie": null,
+            "ua": true,
+            "bodyArrived": true
+          }
+        ]
+      },
+      {
+        "case": "text/plain + keepalive, allow-origin",
+        "page": {
+          "readable": true,
+          "status": 200,
+          "text": "ack"
+        },
+        "receiverSaw": [
+          {
+            "method": "POST",
+            "ct": "text/plain",
+            "origin": "http://127.0.0.1:4801",
+            "referer": "http://127.0.0.1:4801/",
+            "cookie": null,
+            "ua": true,
+            "bodyArrived": true
+          }
+        ]
+      },
+      {
+        "case": "text/plain, referrerPolicy no-referrer, credentials omit",
+        "page": {
+          "readable": true,
+          "status": 200,
+          "text": "ack"
+        },
+        "receiverSaw": [
+          {
+            "method": "POST",
+            "ct": "text/plain",
+            "origin": "http://127.0.0.1:4801",
+            "referer": null,
+            "cookie": null,
+            "ua": true,
+            "bodyArrived": true
+          }
+        ]
+      }
+    ]
+  },
+  "firefox": {
+    "version": "151.0",
+    "cases": [
+      {
+        "case": "text/plain, receiver sends NO allow-origin",
+        "page": {
+          "readable": false,
+          "error": "TypeError: NetworkError when attempting to fetch resource."
+        },
+        "receiverSaw": [
+          {
+            "method": "POST",
+            "ct": "text/plain",
+            "origin": "http://127.0.0.1:4801",
+            "referer": "http://127.0.0.1:4801/",
+            "cookie": null,
+            "ua": true,
+            "bodyArrived": true
+          }
+        ]
+      },
+      {
+        "case": "text/plain, receiver sends allow-origin",
+        "page": {
+          "readable": true,
+          "status": 200,
+          "text": "ack"
+        },
+        "receiverSaw": [
+          {
+            "method": "POST",
+            "ct": "text/plain",
+            "origin": "http://127.0.0.1:4801",
+            "referer": "http://127.0.0.1:4801/",
+            "cookie": null,
+            "ua": true,
+            "bodyArrived": true
+          }
+        ]
+      },
+      {
+        "case": "application/json, receiver sends allow-origin",
+        "page": {
+          "readable": true,
+          "status": 200,
+          "text": "ack"
+        },
+        "receiverSaw": [
+          {
+            "method": "OPTIONS",
+            "ct": null,
+            "origin": "http://127.0.0.1:4801",
+            "referer": "http://127.0.0.1:4801/",
+            "cookie": null,
+            "ua": true,
+            "bodyArrived": false
+          },
+          {
+            "method": "POST",
+            "ct": "application/json",
+            "origin": "http://127.0.0.1:4801",
+            "referer": "http://127.0.0.1:4801/",
+            "cookie": null,
+            "ua": true,
+            "bodyArrived": true
+          }
+        ]
+      },
+      {
+        "case": "text/plain + keepalive, allow-origin",
+        "page": {
+          "readable": true,
+          "status": 200,
+          "text": "ack"
+        },
+        "receiverSaw": [
+          {
+            "method": "POST",
+            "ct": "text/plain",
+            "origin": "http://127.0.0.1:4801",
+            "referer": "http://127.0.0.1:4801/",
+            "cookie": null,
+            "ua": true,
+            "bodyArrived": true
+          }
+        ]
+      },
+      {
+        "case": "text/plain, referrerPolicy no-referrer, credentials omit",
+        "page": {
+          "readable": true,
+          "status": 200,
+          "text": "ack"
+        },
+        "receiverSaw": [
+          {
+            "method": "POST",
+            "ct": "text/plain",
+            "origin": "http://127.0.0.1:4801",
+            "referer": null,
+            "cookie": null,
+            "ua": true,
+            "bodyArrived": true
+          }
+        ]
+      }
+    ]
+  }
+}
