@@ -10,6 +10,7 @@ export {
   addDays,
   isoWeekOfDay,
   parsePeriod,
+  periodOf,
   expandRegistry,
   checkEnvelope,
   checkContents,

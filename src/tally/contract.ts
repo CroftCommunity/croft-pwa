@@ -123,6 +123,13 @@ export function parsePeriod(period: string): Period | null {
   return parseWeek(period) ?? parseMonth(period);
 }
 
+/** The period a real UTC day is counted under at a grain: the day, its ISO week, or its month. */
+export function periodOf(day: string, grain: Grain): string {
+  const week = isoWeekOfDay(day); // also the check that the day is real
+  if (grain === 'week') return week;
+  return grain === 'month' ? day.slice(0, 7) : day;
+}
+
 /**
  * Every name an app may put on the wire, with the day it expires (§ 2): a timing becomes its
  * seven buckets and the region counter its six regions; everything else is sent as declared.
