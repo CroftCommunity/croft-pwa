@@ -1,7 +1,6 @@
 # Tally increment 1.1: the report format in its permanent home, a checker driven by it, and the rename
 
-**Status:** Quick plan (Pass 1 with its gap-analysis step, then Pass 3 gates, one session,
-2026-11-29). Executing. Parent:
+**Status:** Phases 1–4 built 2026-11-29 on `claude/tally-contract`; PR open, not merged. Parent:
 `discovery/alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md` § M1, increment 1.1.
 
 ## Problem Statement
@@ -301,9 +300,59 @@ and this increment adds no external system and no write path.
 
 ## Execution Log
 
+### Phases 1–4 — built 2026-11-29 (evidence: `RUN-TALLY-01-SUMMARY.md`)
+
+- **Phase 1 delivered:** `810aba5`. 14 source files imported the module (the plan guessed
+  15); two tests renamed. Gate green, 121 e2e.
+- **Phase 2 delivered:** `6fd9a2f`. 36 cases became 64, then 65 in Phase 4.
+- **Phase 3 delivered:** `7646790`. All 64 cases passed on the first run of the real
+  function: no case and no sentence of the contract had to change to agree with the other.
+- **Phase 4 delivered:** mutation testing, two rounds; changelog; run summary.
+
+**Changes to the contract made during execution, beyond the plan (decided by agent; each has
+its reason in the document):**
+- Every reply carries `Access-Control-Allow-Origin: *`. The draft set the header only for a
+  registered origin. A browser hides a reply without it, so a report refused for good
+  (malformed, or from an unregistered origin) would have looked like "no reply" and been
+  retried for 35 days.
+- A field of the wrong JSON type is `malformed` (step 3), so `ticket: 12345` and
+  `ticket: "short"` get different, predictable reasons.
+- `3.0` for a whole number is declared unspecified rather than left silent.
+- The example registry gained `feature_old` (expired) so a case can show two expired names
+  coming back sorted.
+
+**Deviations:**
+- `tests/unit/tally-fixtures.ts` (a loader shared by the two suites) was not in Phase 2's
+  write-set; it is test support for the fixtures pair.
+- The worktree's `node_modules` was a link to the shared checkout's, which lacks the
+  mutation tool; replaced with a real `npm ci` in the worktree. A first attempt with bare
+  `npx stryker` fetched an unrelated old package of that name from the registry and failed
+  to start; nothing from it was kept. Use `npx --no-install stryker`.
+
+**Mutation testing** (`npx --no-install stryker run --mutate
+'src/tally/contract.ts,src/tally/judge.ts'`): round 1, 318 mutants, 27 survived, 2 uncovered;
+round 2 after fixes, 328 mutants, 7 survived, 97.91%. Round 1's real gaps, all closed with
+tests or one case: no report with a wrong JSON type for `app`, `period` or `counts`; ticket
+length and anchors; day arithmetic on a day that does not exist; registry expansion evaluated
+while the test file loaded, so no test owned it; dropped lists never sent out of order. Two
+findings were code, not tests: a `week < 1` guard and a month regex that could not change any
+answer, both removed. The 7 that remain are equivalent:
+- the day regex's two anchors — a string that matches without them fails the round-trip
+  comparison on the next line;
+- the week regex's two anchors — the week is named back from its Monday and compared to the
+  whole input;
+- `typeof n === 'number'` — `Number.isInteger` is already false for anything else;
+- the `catch` body in `parseJson` — an empty block also yields `undefined`;
+- the `?.` in `storedAs` — the period was parsed successfully two checks earlier.
+
+**Not done here, by plan:** no page calls `judgeReport` or `checkShape` yet (increment 1.2);
+`timing_bucket_ms`, `region_of_zone` and `client_action_for_status` tables are in the cases
+file and deferred by name in `tests/unit/tally-fixtures.test.ts`.
+
 ## Next pass
 
-Execution in progress in this session. To resume:
-`/phase-plan execute /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/croft-pwa/plans/2026-11-29-plan-tally-contract-and-rename.md`
-— branch `claude/tally-contract`, worktree
-`/Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/croft-pwa`, base `a3ea5cd`.
+This plan is complete once its PR merges (owner's call). Next is increment 1.2 (the factory,
+the per-period ledger, the two transports, the package export), which gets its own plan:
+`/phase-plan pass1 tally M1 increment 1.2 in croft-pwa — parent plan /Users/cpettet/git/chasemp/CroftC/discovery/alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md`.
+M2 (the receiver, croft-stack) is unblocked by this increment and reads
+`tests/fixtures/tally/v2/fixtures.json` at the merged commit.
