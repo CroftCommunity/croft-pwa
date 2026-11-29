@@ -6,6 +6,11 @@ testbed where the design (from arecipe's `measure-proof` proof-of-concept) is
 trialled before it lands in other Croft apps. The live surface is the
 **Metrics** page; the mechanics live in `src/tally/`.
 
+The report an app may send, and what the receiver does with it, is
+[`TALLY-CONTRACT.md`](TALLY-CONTRACT.md) (version 2, accepted 2026-11-29). The live page
+still builds the trial's version-1 payload and sends it nowhere; it moves to version 2 with
+the sent-ledger (plan `plans/2026-11-29-plan-tally-contract-and-rename.md`).
+
 ## The shape
 
 - **One registry** (`src/tally/registry.ts`) is the single source of truth.
