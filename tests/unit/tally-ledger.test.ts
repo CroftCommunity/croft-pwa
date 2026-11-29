@@ -73,8 +73,7 @@ describe('openReport and settle', () => {
     const first = openReport(c, s, { period: D, ticket: T1 });
     expect(first.flight).toEqual({ ticket: T1, counts: { page_home: 3 } });
     s = freeze(settle(freeze(first.sends), { period: D, ticket: T1, outcome: { action: 'mark-sent' }, now: NOW }));
-    expect(s.periods[D]?.sent).toEqual({ page_home: 3 });
-    expect(s.periods[D]?.flight).toBeNull();
+    expect(s.periods[D]).toEqual({ sent: { page_home: 3 }, refused: {}, why: {}, flight: null });
     expect(s.lastSentAt).toBe(NOW);
     c = rec(c, 'page_home', 1);
     c = rec(c, 'page_guide', 2);
@@ -158,6 +157,15 @@ describe('openReport and settle', () => {
     });
     expect(s.last).toEqual({ at: NOW, period: D, outcome: 'sent' });
     expect(s.lastSentAt).toBe(NOW);
+  });
+
+  it('a refusal that gives no reason is still recorded as refused', () => {
+    let { c, s } = fresh();
+    c = rec(c, 'page_home', 2);
+    s = freeze(openReport(c, s, { period: D, ticket: T1 }).sends);
+    s = freeze(settle(s, { period: D, ticket: T1, outcome: { action: 'drop-and-show' }, now: NOW }));
+    expect(s.periods[D]?.why).toEqual({ refused: 2 });
+    expect(s.last).toEqual({ at: NOW, period: D, outcome: 'refused', reason: 'refused' });
   });
 
   it('a discarded report is shown whole as not added', () => {
@@ -325,6 +333,7 @@ describe('duePeriods', () => {
   it('holds the current period for five minutes after a confirmed send, and not an older one', () => {
     const { c, s } = base();
     const at = (ms: number): string[] => duePeriods(c, freeze({ ...s, lastSentAt: NOW }), { current: D, now: NOW + ms, force: false });
+    expect(at(0)).toEqual(['2026-11-27', '2026-11-28']);
     expect(at(FIVE - 1)).toEqual(['2026-11-27', '2026-11-28']);
     expect(at(FIVE)).toEqual(['2026-11-27', '2026-11-28', D]);
   });
@@ -356,6 +365,16 @@ describe('duePeriods', () => {
     c = rec(c, 'page_home', 1, '2026-11');
     expect(duePeriods(c, s, { current: 'x', now: NOW, force: false })).toEqual(['2026-11', '2026-W48', '2026-11-25']);
   });
+
+  it('orders periods that start on the same day by name, the same way every time', () => {
+    let { c } = fresh();
+    const { s } = fresh();
+    c = rec(c, 'page_home', 1, '2026-W49'); // starts Monday 30 November
+    c = rec(c, 'page_home', 1, '2026-11-30');
+    c = rec(c, 'page_home', 1, '2026-12'); // starts 1 December
+    c = rec(c, 'page_home', 1, '2026-12-01');
+    expect(duePeriods(c, s, { current: 'x', now: NOW, force: false })).toEqual(['2026-11-30', '2026-W49', '2026-12', '2026-12-01']);
+  });
 });
 
 describe('reading what is stored', () => {
@@ -367,7 +386,7 @@ describe('reading what is stored', () => {
     expect(parseSends(JSON.stringify(s))).toEqual(s);
   });
 
-  it.each([null, '', 'not json', '[]', 'null', '42', '{"v":2,"periods":{}}', '{"v":1}', '{"v":1,"periods":[]}'])(
+  it.each([null, '', 'not json', '[]', 'null', '42', '{"v":2,"periods":{}}', '{"v":1}', '{"v":1,"periods":[]}', '{"v":1,"periods":null}', '{"v":1,"periods":"x"}', '{"v":1,"periods":7}'])(
     'starts empty from %j, and calls nothing lost',
     (text) => {
       expect(parseCounts(text)).toEqual(emptyCounts());

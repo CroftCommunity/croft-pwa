@@ -8,6 +8,8 @@ import {
   createTally,
   httpTransport,
   consoleTransport,
+  randomTicket,
+  webLock,
   TICKET_RE,
   type LockPort,
   type StoragePort,
@@ -335,7 +337,7 @@ describe('when the network or the receiver fails', () => {
     await t.flush();
     expect(elsewhere.requests).toHaveLength(1);
     const today = t.view().periods.find((p) => p.period === D);
-    expect(today).toMatchObject({ waiting: {}, refused: { page_home: 2 }, why: { origin: 2 }, sent: {} });
+    expect(today).toEqual({ period: D, waiting: {}, inFlight: {}, refused: { page_home: 2 }, why: { origin: 2 }, sent: {}, local: {} });
     expect(t.view().last).toMatchObject({ outcome: 'refused', reason: 'origin' });
     expect(w.logs.some((l) => l.startsWith('warn') && l.includes('origin'))).toBe(true);
   });
@@ -362,6 +364,7 @@ describe('when the network or the receiver fails', () => {
     t.record('page_home');
     expect(await t.flush()).toBe('done');
     expect(t.view().periods[0]?.inFlight).toEqual({ page_home: 1 });
+    expect(t.view().last).toEqual({ at: NOON, period: D, outcome: 'waiting', reason: 'transport error' });
   });
 
   it('one flush at a time in a tab; a second call while one runs stands aside, and the next proceeds', async () => {
@@ -481,7 +484,8 @@ describe('sharing', () => {
     await t.flush();
     await t.flushNow();
     expect(w.receiver.requests).toHaveLength(0);
-    expect(t.view().periods[0]).toMatchObject({ local: { page_home: 2 }, waiting: {} });
+    expect(t.view().periods[0]?.local).toEqual({ page_home: 2 });
+    expect(t.view().periods[0]?.waiting).toEqual({});
     w.sharing.on = true;
     t.record('page_recipe');
     await t.flush();
@@ -501,7 +505,7 @@ describe('sharing', () => {
     w.sharing.on = true;
     await t.flush();
     expect(w.receiver.requests).toHaveLength(0);
-    expect(t.view().periods[0]).toMatchObject({ local: { page_home: 2 }, waiting: {}, inFlight: {} });
+    expect(t.view().periods).toEqual([{ period: D, local: { page_home: 2 }, waiting: {}, inFlight: {}, sent: {}, refused: {}, why: {} }]);
   });
 });
 
@@ -569,6 +573,7 @@ describe('when storage does not work', () => {
       t.record('page_home');
       expect(t.view().storage, mode).toBe('unavailable');
       expect(t.view().periods[0]?.waiting, mode).toEqual({ page_home: 2 });
+      expect(t.view().next, mode).toEqual([]);
       expect(await t.flush(), mode).toBe('idle');
       expect(w.receiver.requests, mode).toHaveLength(0);
     }
@@ -603,7 +608,7 @@ describe('the view a page may show', () => {
     await t.flush();
     const after = t.view();
     expect(after.next).toEqual([]);
-    expect(after.periods[0]).toMatchObject({ period: D, sent: { page_home: 1 }, waiting: {}, inFlight: {} });
+    expect(after.periods).toEqual([{ period: D, sent: { page_home: 1 }, waiting: {}, inFlight: {}, refused: {}, why: {}, local: {} }]);
     expect(after.last).toEqual({ at: NOON, period: D, outcome: 'sent' });
   });
 
@@ -619,6 +624,39 @@ describe('the view a page may show', () => {
     expect(next[0]?.counts).toEqual({ page_home: 1 });
   });
 
+  it('lists periods once each, oldest first, and the next reports even inside the five minutes', async () => {
+    const w = world();
+    const t = w.tab();
+    w.clock.now = NOON + DAY;
+    t.record('page_home');
+    w.clock.now = NOON - DAY;
+    t.record('page_home');
+    w.clock.now = NOON;
+    t.record('page_home');
+    w.clock.now = NOON + DAY;
+    await t.flush();
+    expect(t.view().periods.map((p) => p.period)).toEqual(['2026-11-28', '2026-11-29', '2026-11-30']);
+    t.record('page_recipe');
+    expect(t.view().next).toEqual([{ v: 2, app: 'example', period: '2026-11-30', ticket: null, counts: { page_recipe: 1 } }]);
+  });
+
+  it('does not offer as next a day that has not started', () => {
+    const w = world();
+    const t = w.tab();
+    w.clock.now = NOON + 3 * DAY;
+    t.record('page_home');
+    w.clock.now = NOON;
+    expect(t.view().next).toEqual([]);
+  });
+
+  it('with sharing switched off, what was counted while on is not offered as next', () => {
+    const w = world();
+    const t = w.tab();
+    t.record('page_home');
+    w.sharing.on = false; // the app has not called stopSharing yet
+    expect(t.view().next).toEqual([]);
+  });
+
   it('with sharing off there is nothing next', () => {
     const w = world();
     w.sharing.on = false;
@@ -629,7 +667,229 @@ describe('the view a page may show', () => {
   });
 });
 
+describe('what is stored and logged', () => {
+  it('uses exactly two keys, named for the app', async () => {
+    const w = world();
+    const t = w.tab();
+    t.record('page_home');
+    await t.flush();
+    expect([...w.storage.data.keys()].sort()).toEqual(['tally:example:counts', 'tally:example:sends']);
+  });
+
+  it('takes the send lock under the app\'s name', async () => {
+    const names: string[] = [];
+    const w = world();
+    const t = createTally({
+      registry: example,
+      storage: w.storage,
+      transport: consoleTransport(() => undefined),
+      sharing: () => true,
+      now: () => w.clock.now,
+      lock: (name, run) => {
+        names.push(name);
+        return run();
+      },
+    });
+    t.record('page_home');
+    await t.flush();
+    expect(names).toEqual(['tally:example']);
+  });
+
+  it('where the browser has no lock, a tab still runs one flush at a time', async () => {
+    const w = world();
+    const releases: (() => void)[] = [];
+    const t = createTally({
+      registry: example,
+      storage: w.storage,
+      transport: () => new Promise((resolve) => releases.push(() => resolve({ action: 'mark-sent' }))),
+      sharing: () => true,
+      now: () => w.clock.now,
+      lock: (_name, run) => run(),
+    });
+    t.record('page_home');
+    const first = t.flush();
+    await vi.waitFor(() => expect(releases).toHaveLength(1));
+    expect(await t.flush()).toBe('busy');
+    expect(releases).toHaveLength(1);
+    releases[0]?.();
+    expect(await first).toBe('done');
+    expect(await t.flush()).toBe('done');
+  });
+
+  it('a lock that fails does not throw into the page: the flush is abandoned and says so', async () => {
+    const w = world();
+    const t = createTally({
+      registry: example,
+      storage: w.storage,
+      transport: consoleTransport(() => undefined),
+      sharing: () => true,
+      now: () => w.clock.now,
+      lock: () => Promise.reject(new Error('locks unavailable')),
+      log: { debug: () => undefined, info: () => undefined, warn: (line) => w.logs.push(`warn ${line}`) },
+    });
+    t.record('page_home');
+    expect(await t.flush()).toBe('idle');
+    expect(w.logs).toEqual(['warn flush failed']);
+    expect(await t.flush()).toBe('idle'); // and the tab is not left "busy"
+  });
+
+  it('a page label that throws does not throw into the page', () => {
+    const w = world();
+    const t = createTally({
+      registry: example,
+      storage: w.storage,
+      transport: consoleTransport(() => undefined),
+      sharing: () => true,
+      now: () => w.clock.now,
+      lock: w.lock,
+      page: () => {
+        throw new Error('no location');
+      },
+      log: { debug: () => undefined, info: () => undefined, warn: (line) => w.logs.push(`warn ${line}`) },
+    });
+    expect(() => t.record('page_home')).not.toThrow();
+    expect(w.logs).toEqual(['warn record failed']);
+  });
+
+  it('logs a send at debug, a refusal as a warning, and a dropped period at info; nothing else', async () => {
+    const w = world();
+    const t = w.tab();
+    t.record('page_home');
+    w.receiver.faults.down = true;
+    await t.flush();
+    w.receiver.faults.down = false;
+    await t.flush();
+    expect(w.logs).toEqual([
+      'debug report for 2026-11-29: keep-and-retry (no reply)',
+      'debug report for 2026-11-29: mark-sent',
+    ]);
+    w.logs.length = 0;
+    t.record('page_home');
+    t.record('page_home');
+    w.receiver.faults.down = true;
+    await t.flushNow();
+    w.clock.now += 36 * DAY;
+    await t.flush();
+    expect(w.logs).toEqual([
+      'debug report for 2026-11-29: keep-and-retry (no reply)',
+      'info dropped 2 counts unsent: their period is more than 35 days old',
+    ]);
+  });
+
+  it('a name that breaks the contract\'s grammar is caught before anything is posted', async () => {
+    const odd: TallyRegistry = { ...example, metrics: { ...example.metrics, Page_Bad: { type: 'page', expires: '2027-12-31' } } };
+    const w = world(odd);
+    const t = w.tab();
+    t.record('Page_Bad');
+    await t.flush();
+    expect(w.receiver.requests).toHaveLength(0);
+    expect(t.view().periods[0]?.why).toEqual({ count_or_name: 1 });
+    expect(w.logs).toEqual(['warn report for 2026-11-29 refused: count_or_name']);
+  });
+
+  it('with no logger given, writes [tally] lines to the console at the matching level', async () => {
+    const spies = {
+      debug: vi.spyOn(console, 'debug').mockImplementation(() => undefined),
+      info: vi.spyOn(console, 'info').mockImplementation(() => undefined),
+      warn: vi.spyOn(console, 'warn').mockImplementation(() => undefined),
+    };
+    const w = world();
+    const elsewhere = createFakeReceiver({ registries, today: () => D, origin: 'https://elsewhere.test' });
+    const t = createTally({
+      registry: example,
+      storage: w.storage,
+      transport: httpTransport({ endpoint: ENDPOINT, fetch: elsewhere.fetch }),
+      sharing: () => true,
+      now: () => w.clock.now,
+      lock: w.lock,
+    });
+    t.record('page_nope');
+    expect(spies.debug.mock.calls).toEqual([['[tally] not recorded: page_nope is not a declared, unexpired page or feature', '']]);
+    t.record('page_home');
+    await t.flush();
+    expect(spies.warn.mock.calls).toEqual([['[tally] report for 2026-11-29 refused: origin', { page_home: 1 }]]);
+    t.record('page_home');
+    elsewhere.faults.down = true;
+    await t.flushNow();
+    w.clock.now += 36 * DAY;
+    await t.flush();
+    expect(spies.info.mock.calls).toEqual([['[tally] dropped 1 counts unsent: their period is more than 35 days old', '']]);
+  });
+
+  it('with no clock or page label given, uses the real clock and an empty label', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(NOON);
+      const w = world();
+      const t = createTally({ registry: example, storage: w.storage, transport: consoleTransport(() => undefined), sharing: () => true, lock: w.lock });
+      t.record('page_home');
+      expect(t.view().events).toEqual([{ name: 'page_home', at: NOON, page: '' }]);
+      expect(t.view().today).toBe(D);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('the default ticket and lock', () => {
+  const fill = (pattern: number[]) => <T extends ArrayBufferView>(array: T): T => {
+    const bytes = array as unknown as Uint8Array;
+    bytes.forEach((_, i) => (bytes[i] = pattern[i % pattern.length] ?? 0));
+    return array;
+  };
+
+  it('turns sixteen bytes into 22 URL-safe characters, with no +, / or padding', () => {
+    vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation(fill([0xff]));
+    expect(randomTicket()).toBe(`${'_'.repeat(21)}w`);
+    vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation(fill([0xfb, 0xef, 0xbe]));
+    expect(randomTicket()).toBe(`${'-'.repeat(21)}w`);
+    vi.restoreAllMocks();
+    expect(randomTicket()).toMatch(TICKET_RE);
+    expect(randomTicket()).not.toBe(randomTicket());
+  });
+
+  it('webLock asks for the lock only if free, runs when granted, and answers busy when not', async () => {
+    const calls: unknown[][] = [];
+    let grant: object | null = {};
+    vi.stubGlobal('navigator', {
+      locks: {
+        request: (name: string, options: object, callback: (lock: object | null) => unknown) => {
+          calls.push([name, options]);
+          return Promise.resolve(callback(grant));
+        },
+      },
+    });
+    expect(await webLock('tally:x', () => Promise.resolve('ran'))).toBe('ran');
+    grant = null;
+    let ran = false;
+    expect(await webLock('tally:x', () => Promise.resolve((ran = true)))).toBe('busy');
+    expect(ran).toBe(false);
+    expect(calls).toEqual([['tally:x', { ifAvailable: true }], ['tally:x', { ifAvailable: true }]]);
+  });
+
+  it('webLock just runs where the browser has no locks, or no navigator at all', async () => {
+    vi.stubGlobal('navigator', {});
+    expect(await webLock('tally:x', () => Promise.resolve('ran'))).toBe('ran');
+    vi.stubGlobal('navigator', undefined);
+    expect(await webLock('tally:x', () => Promise.resolve('ran'))).toBe('ran');
+  });
+});
+
 describe('start', () => {
+  it('does not skip the five-minute wait', async () => {
+    const w = world();
+    const t = w.tab();
+    t.record('page_home');
+    await t.flush();
+    t.record('page_home');
+    const listeners: (() => void)[] = [];
+    const doc = { visibilityState: 'visible', addEventListener: (_type: string, fn: () => void) => listeners.push(fn) };
+    expect(await t.start(doc)).toBe('done');
+    listeners.forEach((fn) => fn());
+    await new Promise((r) => setTimeout(r, 5));
+    expect(w.receiver.requests).toHaveLength(1);
+  });
+
   it('flushes at once and on each return to view, never as the page is hidden', async () => {
     const w = world();
     const t = w.tab();

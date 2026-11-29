@@ -1,7 +1,7 @@
 // The two transports and the rule that turns a reply into what the client does next.
 // Expected actions come from the hand-written `client_action_for_status` table and from
 // docs/TALLY-CONTRACT.md § 4; the receiver is the fixture-driven fake.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { actionForStatus, consoleTransport, httpTransport, type Report } from 'croft-pwa/tally';
 import { createFakeReceiver } from './tally-fake-receiver';
 import { loadFixtures, loadRegistries } from './tally-fixtures';
@@ -142,6 +142,24 @@ describe('httpTransport posts exactly as the contract says', () => {
     expect(await send(report({ ticket: 'short' }))).toEqual({ action: 'keep-and-retry', reason: 'unreadable reply' });
     receiver.faults.body = '[]';
     expect(await send(report())).toEqual({ action: 'keep-and-retry', reason: 'unreadable reply' });
+    for (const body of ['null', '42', '"ok"']) {
+      receiver.faults.body = body;
+      expect(await send(report()), body).toEqual({ action: 'keep-and-retry', reason: 'unreadable reply' });
+      expect(await send(report({ ticket: 'short' })), body).toEqual({ action: 'keep-and-retry', reason: 'unreadable reply' });
+    }
+    // A refusal must say ok:false AND give its reason; either alone is not the receiver's verdict.
+    receiver.faults.body = '{"ok":false}';
+    expect(await send(report({ ticket: 'short' }))).toEqual({ action: 'keep-and-retry', reason: 'unreadable reply' });
+    receiver.faults.body = '{"ok":true,"reason":"ticket"}';
+    expect(await send(report({ ticket: 'short' }))).toEqual({ action: 'keep-and-retry', reason: 'unreadable reply' });
+    receiver.faults.body = '{"ok":false,"reason":7}';
+    expect(await send(report({ ticket: 'short' }))).toEqual({ action: 'keep-and-retry', reason: 'unreadable reply' });
+  });
+
+  it('reads only names out of a dropped list, whatever else a reply puts there', async () => {
+    const { receiver, send } = setup();
+    receiver.faults.body = '{"ok":true,"added":0,"dropped":{"undeclared":["page_x",7,null,{"a":1}],"expired":"page_old"}}';
+    expect(await send(report())).toEqual({ action: 'mark-sent', dropped: { undeclared: ['page_x'], expired: [] } });
   });
 });
 
@@ -154,5 +172,17 @@ describe('consoleTransport sends nothing and says so', () => {
     expect(String(lines[0]?.[0])).toContain('[tally]');
     expect(String(lines[0]?.[0])).toContain('nothing leaves this device');
     expect(lines[0]?.[1]).toEqual(report());
+  });
+
+  it('writes to the console when given no writer', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    try {
+      await consoleTransport()(report());
+      expect(info).toHaveBeenCalledTimes(1);
+      expect(info.mock.calls[0]?.[0]).toContain('[tally]');
+      expect(info.mock.calls[0]?.[1]).toEqual(report());
+    } finally {
+      info.mockRestore();
+    }
   });
 });

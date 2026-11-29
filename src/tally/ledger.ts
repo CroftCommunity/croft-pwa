@@ -204,8 +204,7 @@ export function prune(
 ): { readonly counts: CountsLedger; readonly sends: SendsLedger } {
   const cutoff = addDays(today, -LIMITS.lookBackDays);
   const gone = (period: string): boolean => (parsePeriod(period)?.last ?? '') < cutoff;
-  const periods = [...new Set([...Object.keys(counts.periods), ...Object.keys(sends.periods)])];
-  const lost = periods.filter(gone).reduce((sum, period) => sum + total(unsettled(counts, sends, period, true)), 0);
+  const lost = knownPeriods(counts, sends).filter(gone).reduce((sum, period) => sum + total(unsettled(counts, sends, period, true)), 0);
   const keep = <T>(all: Readonly<Record<string, T>>): Record<string, T> =>
     Object.fromEntries(Object.entries(all).filter(([period]) => !gone(period)));
   return {
@@ -245,6 +244,14 @@ export function stopSharing(
   };
 }
 
+/** Every period either stored value knows, once each, oldest first (by first day, then by name). */
+export function knownPeriods(counts: CountsLedger, sends: SendsLedger): string[] {
+  return [...new Set([...Object.keys(counts.periods), ...Object.keys(sends.periods)])]
+    .map((period) => `${parsePeriod(period)?.first ?? ''} ${period}`)
+    .sort()
+    .map((keyed) => keyed.slice(keyed.indexOf(' ') + 1));
+}
+
 /**
  * The periods to send now, oldest first: any with something waiting or in flight, except that
  * the current period is held until five minutes after the last confirmed send. `force` (the
@@ -258,9 +265,7 @@ export function duePeriods(
 ): string[] {
   const since = sends.lastSentAt === null ? null : input.now - sends.lastSentAt;
   const held = !input.force && since !== null && since >= 0 && since < SEND_FLOOR_MS;
-  const firstDay = (period: string): string => parsePeriod(period)?.first ?? '';
-  return [...new Set([...Object.keys(counts.periods), ...Object.keys(sends.periods)])]
+  return knownPeriods(counts, sends)
     .filter((period) => total(unsettled(counts, sends, period, true)) > 0)
-    .filter((period) => !(held && period === input.current))
-    .sort((a, b) => (firstDay(a) < firstDay(b) ? -1 : firstDay(a) > firstDay(b) ? 1 : a < b ? -1 : 1));
+    .filter((period) => !(held && period === input.current));
 }

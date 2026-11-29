@@ -4,8 +4,7 @@
 import { addDays, checkShape, parsePeriod, periodOf, type Report, type TallyRegistry } from './contract.js';
 import {
   duePeriods,
-  emptyCounts,
-  emptySends,
+  knownPeriods,
   openReport,
   parseCounts,
   parseSends,
@@ -281,21 +280,18 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
     view() {
       const counts = readCounts();
       const sends = readSends();
-      const firstDay = (period: string): string => parsePeriod(period)?.first ?? '';
-      const periods = [...new Set([...Object.keys(counts.periods), ...Object.keys(sends.periods)])]
-        .sort((a, b) => (firstDay(a) < firstDay(b) ? -1 : firstDay(a) > firstDay(b) ? 1 : 0))
-        .map((period): PeriodView => {
-          const s = sends.periods[period] ?? emptySends().periods[period];
-          return {
-            period,
-            waiting: waiting(counts, sends, period),
-            inFlight: s?.flight?.counts ?? {},
-            sent: s?.sent ?? {},
-            refused: s?.refused ?? {},
-            why: s?.why ?? {},
-            local: (counts.periods[period] ?? emptyCounts().periods[period])?.local ?? {},
-          };
-        });
+      const periods = knownPeriods(counts, sends).map((period): PeriodView => {
+        const s = sends.periods[period];
+        return {
+          period,
+          waiting: waiting(counts, sends, period),
+          inFlight: s?.flight?.counts ?? {},
+          sent: s?.sent ?? {},
+          refused: s?.refused ?? {},
+          why: s?.why ?? {},
+          local: counts.periods[period]?.local ?? {},
+        };
+      });
       const on = sharing();
       return {
         app: registry.app,
