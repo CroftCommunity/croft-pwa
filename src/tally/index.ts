@@ -1,0 +1,20 @@
+/** tally — usage counting that sends totals, never identity. The library's own version clock. */
+export const TALLY_VERSION = '0.1.0';
+
+export {
+  LIMITS,
+  TIMING_BUCKETS,
+  REGIONS,
+  NAME_RE,
+  TICKET_RE,
+  addDays,
+  isoWeekOfDay,
+  parsePeriod,
+  expandRegistry,
+  checkEnvelope,
+  checkContents,
+  checkShape,
+} from './contract.js';
+export type { Grain, TallyRegistry, Report, RefusalReason, Period, ShapeResult } from './contract.js';
+export { judgeReport } from './judge.js';
+export type { JudgeInput, Judgement, Total } from './judge.js';

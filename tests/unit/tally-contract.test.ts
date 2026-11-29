@@ -2,8 +2,7 @@
 // here comes from tests/fixtures/tally/v2/fixtures.json or is written out below by hand;
 // none is produced by the code under test.
 import { describe, it, expect } from 'vitest';
-import { judgeReport } from '../../src/tally/judge';
-import { addDays, isoWeekOfDay, parsePeriod, expandRegistry, checkShape } from '../../src/tally/contract';
+import { judgeReport, addDays, isoWeekOfDay, parsePeriod, expandRegistry, checkShape } from 'croft-pwa/tally';
 import { loadFixtures, loadRegistries, rawBodyOf, type FixtureCase } from './tally-fixtures';
 
 const fx = loadFixtures();

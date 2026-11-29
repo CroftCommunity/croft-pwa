@@ -7,5 +7,5 @@
     "outDir": "lib",
     "types": []
   },
-  "include": ["src/pds-walker"]
+  "include": ["src/pds-walker", "src/tally/index.ts"]
 }

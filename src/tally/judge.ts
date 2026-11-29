@@ -12,7 +12,7 @@ import {
   type RefusalReason,
   type Report,
   type TallyRegistry,
-} from './contract';
+} from './contract.js';
 
 export interface JudgeInput {
   /** The receiver's UTC date, `YYYY-MM-DD`. */
