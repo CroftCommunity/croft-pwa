@@ -18,3 +18,5 @@ export {
 export type { Grain, TallyRegistry, Report, RefusalReason, Period, ShapeResult } from './contract.js';
 export { judgeReport } from './judge.js';
 export type { JudgeInput, Judgement, Total } from './judge.js';
+export { actionForStatus, consoleTransport, httpTransport } from './transport.js';
+export type { ClientAction, Outcome, Transport, HttpTransportOptions } from './transport.js';

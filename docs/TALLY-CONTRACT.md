@@ -178,7 +178,12 @@ in step 5 is unchanged.
 |---|---|
 | 200 (added, repeat or discarded) | marks that report's counts sent; forgets the ticket |
 | 400, 403, 410, 413 | drops that report for good and shows the reason on the usage page; retrying cannot help |
-| 429, 5xx, no reply, unreadable reply | keeps the report and its ticket unchanged; tries again later |
+| 429, 5xx, any other status, no reply, unreadable reply | keeps the report and its ticket unchanged; tries again later |
+
+A reply is a verdict only when it is the receiver's own JSON and agrees with its status:
+`ok: true` with 200, `ok: false` and a `reason` with 400, 403, 410 or 413. Anything else is an
+unreadable reply. *Why:* a hotel or café network answers every request with its own sign-in
+page, often as 200 or 403; that must neither mark a report sent nor destroy it.
 
 **The numbers, with reasons:**
 
