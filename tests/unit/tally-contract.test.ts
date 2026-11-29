@@ -3,7 +3,7 @@
 // none is produced by the code under test.
 import { describe, it, expect } from 'vitest';
 import { judgeReport } from '../../src/tally/judge';
-import { isoWeekOfDay, parsePeriod, expandRegistry, checkShape } from '../../src/tally/contract';
+import { addDays, isoWeekOfDay, parsePeriod, expandRegistry, checkShape } from '../../src/tally/contract';
 import { loadFixtures, loadRegistries, rawBodyOf, type FixtureCase } from './tally-fixtures';
 
 const fx = loadFixtures();
@@ -28,7 +28,7 @@ const sorted = (rows: readonly (readonly [string, string, string, number])[]): s
 
 describe('judgeReport gives every hand-written case its expected answer', () => {
   it('runs the whole file (a filtered or empty load cannot pass)', () => {
-    expect(fx.cases.length).toBe(64);
+    expect(fx.cases.length).toBe(65);
     expect(Object.keys(registries).sort()).toEqual(['example', 'exmonth', 'exweek']);
   });
 
@@ -55,6 +55,18 @@ describe('isoWeekOfDay', () => {
   const table = fx.client_cases['iso_week_of_day'] as [string, string][];
   it.each(table)('%s is in %s', (day, week) => {
     expect(isoWeekOfDay(day)).toBe(week);
+  });
+});
+
+describe('day arithmetic refuses a day that does not exist', () => {
+  it('isoWeekOfDay throws rather than naming a week for 30 February', () => {
+    expect(() => isoWeekOfDay('2026-02-30')).toThrow('not a real UTC day: 2026-02-30');
+  });
+  it('addDays moves across a month and a year end, and throws on an unreal day', () => {
+    expect(addDays('2026-11-29', -35)).toBe('2026-10-25');
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2024-02-28', 1)).toBe('2024-02-29');
+    expect(() => addDays('2026-13-01', 1)).toThrow('not a real UTC day: 2026-13-01');
   });
 });
 
@@ -86,30 +98,35 @@ describe('parsePeriod accepts only real calendar values', () => {
 });
 
 describe('expandRegistry turns declared names into the names allowed on the wire', () => {
-  const example = registries['example'];
-  if (example === undefined) throw new Error('the example registry did not load');
-  const names = expandRegistry(example);
+  // Built inside each test, not while the file is collected, so a broken expansion fails a
+  // test rather than passing unseen.
+  const expand = (): ReadonlyMap<string, string> => {
+    const example = registries['example'];
+    if (example === undefined) throw new Error('the example registry did not load');
+    return expandRegistry(example);
+  };
   it('keeps pages, features and moves as declared', () => {
+    const names = expand();
     expect(names.get('page_home')).toBe('2027-12-31');
     expect(names.get('nav_recipe__to__meals')).toBe('2027-12-31');
     expect(names.get('page_old')).toBe('2026-06-30');
   });
   it('gives a timing its seven buckets and not its bare name', () => {
-    const fcp = [...names.keys()].filter((n) => n.startsWith('time_fcp'));
+    const fcp = [...expand().keys()].filter((n) => n.startsWith('time_fcp'));
     expect(fcp.sort()).toEqual([
       'time_fcp__gt_8000', 'time_fcp__le_1000', 'time_fcp__le_2000', 'time_fcp__le_250',
       'time_fcp__le_4000', 'time_fcp__le_500', 'time_fcp__le_8000',
     ]);
   });
   it('gives the region counter its six regions and not its bare name', () => {
-    const regions = [...names.keys()].filter((n) => n.startsWith('active_day'));
+    const regions = [...expand().keys()].filter((n) => n.startsWith('active_day'));
     expect(regions.sort()).toEqual([
       'active_day__africa', 'active_day__americas', 'active_day__asia', 'active_day__europe',
       'active_day__other', 'active_day__pacific',
     ]);
   });
-  it('counts 4 plain names, 2 timings of 7 and 1 region of 6', () => {
-    expect(names.size).toBe(4 + 1 + 14 + 6);
+  it('counts 6 plain names, 2 timings of 7 and 1 region of 6', () => {
+    expect(expand().size).toBe(6 + 14 + 6);
   });
 });
 
@@ -121,7 +138,15 @@ describe('checkShape is the part a sender can check before sending', () => {
   it.each([
     [{ ...good, v: 1 }, 'malformed'],
     [{ ...good, extra: 1 }, 'malformed'],
+    [{ ...good, app: 5 }, 'malformed'],
+    [{ ...good, period: 20261129 }, 'malformed'],
+    [{ ...good, counts: null }, 'malformed'],
+    [{ ...good, counts: 'page_home' }, 'malformed'],
     [{ ...good, ticket: 'short' }, 'ticket'],
+    [{ ...good, ticket: 'A'.repeat(23) }, 'ticket'],
+    [{ ...good, ticket: `${'A'.repeat(22)}!` }, 'ticket'],
+    [{ ...good, ticket: `!${'A'.repeat(22)}` }, 'ticket'],
+    [{ ...good, ticket: `${'A'.repeat(21)}=` }, 'ticket'],
     [{ ...good, period: '2026-11-31' }, 'period'],
     [{ ...good, period: '2026-10-24' }, 'too_old'],
     [{ ...good, period: '2026-12-01' }, 'future'],

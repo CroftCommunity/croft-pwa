@@ -494,6 +494,14 @@
       "body": { "v": 2, "app": "example", "period": "2026-06-30", "ticket": "zzzzzzzzzzzzzzzzzzzzzz", "counts": { "page_old": 2 } },
       "expect": { "status": 200, "reply": { "ok": true, "added": 0, "stored_as": "2026-06-30", "dropped": { "undeclared": [], "expired": ["page_old"] } },
         "totals": [], "why": "expiry is judged on the day the report arrives, not the day it is about" }
+    },
+    {
+      "id": "dropped-lists-are-sorted",
+      "today": "2026-11-29",
+      "origin": "https://example.test",
+      "body": { "v": 2, "app": "example", "period": "2026-11-29", "ticket": "0000000000000000000000", "counts": { "page_old": 1, "page_zzz": 1, "feature_old": 1, "page_home": 1, "aaa_new": 1 } },
+      "expect": { "status": 200, "reply": { "ok": true, "added": 1, "stored_as": "2026-11-29", "dropped": { "undeclared": ["aaa_new", "page_zzz"], "expired": ["feature_old", "page_old"] } },
+        "totals": [["example", "2026-11-29", "page_home", 1]], "why": "sent out of order; each dropped list comes back sorted" }
     }
   ],
   "client_cases": {

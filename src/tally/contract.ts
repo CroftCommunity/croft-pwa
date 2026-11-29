@@ -98,23 +98,23 @@ export function isoWeekOfDay(day: string): string {
 function parseWeek(period: string): Period | null {
   const m = /^(\d{4})-W(\d{2})$/.exec(period);
   if (m === null) return null;
-  const week = Number(m[2]);
-  if (week < 1) return null;
   // 4 January is always in week 1; step back to that week's Monday, then forward.
   const jan4 = Date.UTC(Number(m[1]), 0, 4);
-  const first = toIso(jan4 - (isoWeekday(jan4) - 1) * MS_PER_DAY + (week - 1) * 7 * MS_PER_DAY);
-  // A week number the year does not have (W53 of a 52-week year, W54) lands in another week.
+  const first = toIso(jan4 - (isoWeekday(jan4) - 1) * MS_PER_DAY + (Number(m[2]) - 1) * 7 * MS_PER_DAY);
+  // A week number the year does not have (W00, W53 of a 52-week year, W54) lands in another
+  // week, so naming the week of that Monday back is the whole validity check.
   if (isoWeekOfDay(first) !== period) return null;
   return { kind: 'week', first, last: addDays(first, 6) };
 }
 
 function parseMonth(period: string): Period | null {
-  const m = /^(\d{4})-(\d{2})$/.exec(period);
-  if (m === null) return null;
+  // A month is real exactly when its first day is; that check also fixes the shape.
   const first = `${period}-01`;
-  if (dayMs(first) === null) return null;
+  const ms = dayMs(first);
+  if (ms === null) return null;
+  const d = new Date(ms);
   // Day 0 of the next month is the last day of this one.
-  return { kind: 'month', first, last: toIso(Date.UTC(Number(m[1]), Number(m[2]), 0)) };
+  return { kind: 'month', first, last: toIso(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)) };
 }
 
 /** A period string as the days it covers, or null when it is not a real day, ISO week or month (§ 1). */
