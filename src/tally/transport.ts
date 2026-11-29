@@ -9,6 +9,10 @@ export interface Outcome {
   readonly action: ClientAction;
   /** Why, in the receiver's word for a refusal or the transport's for a retry. */
   readonly reason?: string;
+  /** With `mark-sent`: names the receiver answered for but did not add. */
+  readonly dropped?: { readonly undeclared: readonly string[]; readonly expired: readonly string[] };
+  /** With `mark-sent`: the receiver is not collecting for this app and added nothing. */
+  readonly discarded?: true;
 }
 
 export type Transport = (report: Report) => Promise<Outcome>;
@@ -27,6 +31,17 @@ export function actionForStatus(status: number): ClientAction {
 
 const retry = (reason: string): Outcome => ({ action: 'keep-and-retry', reason });
 
+const names = (value: unknown): readonly string[] =>
+  Array.isArray(value) ? value.filter((name): name is string => typeof name === 'string') : [];
+
+/** What an accepted reply says was answered for but not added (§ 4, steps 6, 14 and 15). */
+function notAdded(reply: object): Pick<Outcome, 'dropped' | 'discarded'> {
+  const { dropped, discarded } = reply as { dropped?: { undeclared?: unknown; expired?: unknown }; discarded?: unknown };
+  if (discarded === true) return { discarded: true };
+  const lists = { undeclared: names(dropped?.undeclared), expired: names(dropped?.expired) };
+  return lists.undeclared.length + lists.expired.length > 0 ? { dropped: lists } : {};
+}
+
 /**
  * A verdict counts only when the reply is the receiver's own JSON and agrees with its status.
  * A captive portal answers 200 or 403 with its own page; that must neither mark a report sent
@@ -43,7 +58,7 @@ function verdict(status: number, body: string): Outcome {
   }
   if (typeof reply !== 'object' || reply === null) return retry('unreadable reply');
   const { ok, reason } = reply as { ok?: unknown; reason?: unknown };
-  if (action === 'mark-sent') return ok === true ? { action } : retry('unreadable reply');
+  if (action === 'mark-sent') return ok === true ? { action, ...notAdded(reply) } : retry('unreadable reply');
   return ok === false && typeof reason === 'string' ? { action, reason } : retry('unreadable reply');
 }
 

@@ -15,6 +15,8 @@ export interface Faults {
   down: boolean;
   /** Answer with this body instead of the receiver's JSON (a captive portal), or null. */
   body: string | null;
+  /** False: the app's accept switch is off; reports are answered and discarded. */
+  accept: boolean;
 }
 
 export interface SeenRequest {
@@ -37,7 +39,7 @@ export function createFakeReceiver(opts: {
   readonly today: () => string;
   readonly origin?: string | null;
 }): FakeReceiver {
-  const faults: Faults = { loseRequest: false, loseReply: false, status: null, down: false, body: null };
+  const faults: Faults = { loseRequest: false, loseReply: false, status: null, down: false, body: null, accept: true };
   const requests: SeenRequest[] = [];
   const totals = new Map<string, number>();
   const tickets = new Set<string>();
@@ -53,7 +55,7 @@ export function createFakeReceiver(opts: {
       origin: opts.origin ?? null,
       raw: init.body,
       registries: opts.registries,
-      state: { seenTickets: [...tickets], accept: true, rateLimited: false },
+      state: { seenTickets: [...tickets], accept: faults.accept, rateLimited: false },
     });
     for (const [app, period, name, n] of judged.totals) {
       const key = `${app}|${period}|${name}`;

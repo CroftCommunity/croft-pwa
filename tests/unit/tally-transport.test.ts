@@ -68,9 +68,30 @@ describe('httpTransport posts exactly as the contract says', () => {
     expect(receiver.total('example', TODAY, 'page_home')).toBe(2);
   });
 
-  it('a report whose names were all dropped is still marked sent', async () => {
+  it('a report with dropped names is still never retried, and says which names were not added', async () => {
     const { send } = setup();
-    expect(await send(report({ counts: { page_old: 1 } }))).toEqual({ action: 'mark-sent' });
+    expect(await send(report({ counts: { page_old: 1 } }))).toEqual({
+      action: 'mark-sent',
+      dropped: { undeclared: [], expired: ['page_old'] },
+    });
+    const mixed = await send(report({ ticket: 'B'.repeat(22), counts: { page_home: 1, page_new: 2 } }));
+    expect(mixed).toEqual({ action: 'mark-sent', dropped: { undeclared: ['page_new'], expired: [] } });
+  });
+
+  it('a discarded report (the app\'s accept switch is off) is never retried and says so', async () => {
+    const { receiver, send } = setup();
+    receiver.faults.accept = false;
+    expect(await send(report())).toEqual({ action: 'mark-sent', discarded: true });
+    expect(receiver.total('example', TODAY, 'page_home')).toBe(0);
+  });
+
+  it('a request that is never answered is abandoned after the timeout and kept', async () => {
+    const hang = ((_url: string, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new DOMException('timed out', 'TimeoutError')));
+      })) as typeof fetch;
+    const send = httpTransport({ endpoint: ENDPOINT, fetch: hang, timeoutMs: 20 });
+    expect(await send(report())).toEqual({ action: 'keep-and-retry', reason: 'no reply' });
   });
 
   it.each([
