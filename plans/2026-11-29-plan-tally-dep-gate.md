@@ -147,7 +147,7 @@ rule.
 - **Red:** `ImportError: cannot import name 'npm_source_for'`; and the real script, unchanged,
   on a scratch repo whose only dependency is a production git pin to this repo:
   `BLOCK licence rung2=production UNKNOWN croft-pwa 0.1.0`.
-- **Green:** 70 unit tests (58 before). The suite's own guard caught my first placement of
+- **Green:** 70 unit tests (54 before). The suite's own guard caught my first placement of
   the new class after the `__main__` guard, as it is there to do.
 - **The two fixtures through the real script** (local osv-scanner 2.3.5,
   `dep_gate.py --enforce`): the pin to `CroftCommunity/croft-pwa` → exit 0, "0 blocking";
