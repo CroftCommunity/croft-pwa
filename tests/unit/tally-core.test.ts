@@ -590,9 +590,43 @@ describe('when storage does not work', () => {
   it('a store that silently ignores writes is caught by reading the report back before posting', async () => {
     const w = world();
     w.tab().record('page_home');
+    w.clock.now += DAY;
+    w.tab().record('page_home'); // two days are waiting
     w.storage.ignoreWrites = true;
-    for (let load = 0; load < 3; load += 1) await w.tab().flush();
+    for (let load = 0; load < 3; load += 1) expect(await w.tab().flush()).toBe('done');
     expect(w.receiver.requests).toHaveLength(0);
+    // One warning per flush: the round stops at the first report that could not be stored.
+    expect(w.logs).toEqual(Array.from({ length: 3 }, () => 'warn not sending: the report could not be stored first'));
+  });
+
+  it('the same holds when earlier reports were stored and sent', async () => {
+    const w = world();
+    const t = w.tab();
+    t.record('page_home');
+    await t.flush();
+    t.record('page_home');
+    w.clock.now += 5 * MIN;
+    w.storage.ignoreWrites = true;
+    expect(await t.flush()).toBe('done');
+    expect(w.receiver.requests).toHaveLength(1);
+  });
+
+  it('shows a period the send record knows even if the counts were cleared from under it', async () => {
+    const w = world();
+    const t = w.tab();
+    t.record('page_home');
+    await t.flush();
+    w.storage.data.delete('tally:example:counts');
+    expect(t.view().periods).toEqual([{ period: D, sent: { page_home: 1 }, waiting: {}, inFlight: {}, refused: {}, why: {}, local: {} }]);
+  });
+
+  it('a transport that refuses without a reason is logged and shown as refused', async () => {
+    const w = world();
+    const t = w.tab(() => Promise.resolve({ action: 'drop-and-show' }));
+    t.record('page_home');
+    await t.flush();
+    expect(w.logs).toEqual(['warn report for 2026-11-29 refused: refused']);
+    expect(t.view().periods[0]?.why).toEqual({ refused: 1 });
   });
 });
 
@@ -814,6 +848,21 @@ describe('what is stored and logged', () => {
     w.clock.now += 36 * DAY;
     await t.flush();
     expect(spies.info.mock.calls).toEqual([['[tally] dropped 1 counts unsent: their period is more than 35 days old', '']]);
+    // A second drop reports only what was dropped this time, not the running total.
+    t.record('page_home');
+    t.record('page_home');
+    t.record('page_home');
+    await t.flushNow();
+    w.clock.now += 36 * DAY;
+    await t.flush();
+    expect(spies.info.mock.calls[1]).toEqual(['[tally] dropped 3 counts unsent: their period is more than 35 days old', '']);
+    expect(t.view().lost).toBe(4);
+    // A warning with no detail prints an empty second argument, nothing else.
+    spies.warn.mockClear();
+    t.record('page_home');
+    w.storage.ignoreWrites = true;
+    await t.flushNow();
+    expect(spies.warn.mock.calls).toEqual([['[tally] not sending: the report could not be stored first', '']]);
   });
 
   it('with no clock or page label given, uses the real clock and an empty label', () => {
