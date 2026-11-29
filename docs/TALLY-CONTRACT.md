@@ -176,7 +176,7 @@ in step 5 is unchanged.
 
 | Reply | Client |
 |---|---|
-| 200 (added, repeat or discarded) | marks that report's counts sent; forgets the ticket |
+| 200 (added, repeat or discarded) | never retries that report; forgets the ticket. Names the reply lists under `dropped`, and a discarded report, are shown on the usage page as not added, with the reason; the rest are shown as sent |
 | 400, 403, 410, 413 | drops that report for good and shows the reason on the usage page; retrying cannot help |
 | 429, 5xx, any other status, no reply, unreadable reply | keeps the report and its ticket unchanged; tries again later |
 
@@ -210,7 +210,9 @@ by orders of magnitude, a spike in reports from nowhere) and removed with `forge
   recorded, not when the page loaded.
 - **When to send:** while a page is open — on load and on return to view — if sharing is in
   force and at least five minutes have passed since the last confirmed send, or an older
-  period has unconfirmed counts. Never as the page is put away.
+  period has unconfirmed counts. Never as the page is put away. A send the user asks for by hand
+  (a button on the usage page) is not held to the five minutes; the receiver's rate limit
+  bounds it.
 - **How:** `fetch` with `method: 'POST'`, `Content-Type: text/plain`,
   `referrerPolicy: 'no-referrer'`, `credentials: 'omit'`, `cache: 'no-store'`.
 - **Ledger:** per `(app, period)`: what has been recorded, what is confirmed, and at most one

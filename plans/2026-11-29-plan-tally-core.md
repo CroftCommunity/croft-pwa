@@ -1,7 +1,7 @@
 # Tally increment 1.2: the client core — a ledger of what has been sent, two transports, and the package export
 
-**Status:** Pass 1 drafted with its gap-analysis step, 2026-11-29. Reduced Pass 2 (one
-independent reviewer, on the ledger) and Pass 3 gates recorded below. Parent:
+**Status:** Pass 1, a reduced Pass 2 (one independent reviewer; twelve findings, all folded
+in) and Pass 3 gates done 2026-11-29. Phases 1 and 3 built; executing. Parent:
 `discovery/alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md` § M1, increment 1.2.
 Previous increment: `plans/2026-11-29-plan-tally-contract-and-rename.md` (landed, #32).
 
@@ -18,8 +18,9 @@ Today's client (`src/tally/measure.ts`) can do none of that. Read at `fb96282`:
 1. It keeps one running total per month and reports the whole total every time
    (`serialiseFlush` returns `store.countsOnly()`): a receiver that adds would double-count.
 2. It has no record of what was sent, so it cannot send a difference.
-3. It does its work when the module is imported (clock read, storage read, listeners
-   attached at lines 107–116 and 201), with croft-pwa's own registry compiled in. Another
+3. It does its work when the module is imported (clock read at lines 104–107, storage read
+   at 109–113, listeners attached by the call at line 198), with croft-pwa's own registry
+   compiled in. Another
    app cannot use it.
 4. It reads storage once at page load and writes its own copy back on every record: two tabs
    overwrite each other.
@@ -49,76 +50,94 @@ last sent, and the version-1 code is deleted.
 
 ## Reasoning
 
-### The ledger, in full
+### The ledger, in full (revised after Pass 2)
 
-One `localStorage` key per app, `tally:<app>`, holding:
+Two `localStorage` keys per app, so that recording can never overwrite the state of a send:
 
 ```
-{ v: 1,
-  periods: { "<period>": { counted: {name: n}, sent: {name: n}, refused: {name: n},
-                           local: {name: n}, flight: null | { ticket, counts: {name: n} } } },
-  lastSendAt: <ms> | null,
-  lost: <n>,
-  last: null | { at: <ms>, period, outcome: "sent"|"refused"|"waiting", reason?: string },
+tally:<app>:counts   written by record (and prune, stopSharing)
+{ v: 1, periods: { "<period>": { counted: {name: n}, local: {name: n} } },
   events: [ { name, at, page } … at most 50 ] }
+
+tally:<app>:sends    written only while holding the send lock (and by stopSharing)
+{ v: 1, periods: { "<period>": { sent: {name: n}, refused: {name: n},
+                                 why: {reason: n}, flight: null | { ticket, counts } } },
+  lastSentAt: <ms> | null, lost: <n>,
+  last: null | { at: <ms>, period, outcome: "sent"|"refused"|"waiting", reason?: string } }
 ```
 
-- `counted` is everything recorded while sharing was on. `local` is everything recorded
-  while sharing was off: shown to the user, never sent. `sent` is what the receiver
-  confirmed. `refused` is what the receiver refused for good. `flight` is the one report
-  awaiting an answer.
-- **Waiting to be sent** for a name is `counted − sent − refused − flight.counts`.
+- `counted`: recorded while sharing was on. `local`: recorded while sharing was off, or moved
+  there when sharing was turned off; shown, never sent. `sent`: confirmed by the receiver.
+  `refused`: not added, for good, with `why` saying how many for which reason. `flight`: the
+  one report awaiting an answer.
+- **Waiting** for a name is `max(0, counted − sent − refused − flight.counts)`.
 
-The operations, each a pure function `(ledger, …) → ledger`:
+| Operation | Key(s) | Effect |
+|---|---|---|
+| `record(name, period, sharing, event)` | counts | `counted[name] += 1` if sharing, else `local[name] += 1`; append the event, keep the last 50. |
+| `openReport(period, ticket)` | sends | If a `flight` exists, return it unchanged. Otherwise take the waiting counts, at most 1000 per name and 512 names; none → no report; else store them as `flight`. |
+| `settle(period, ticket, outcome, now)` | sends | Flight absent or another ticket → change nothing at all. `mark-sent`: names the reply lists as dropped go to `refused` with `why` `expired` or `undeclared`, a discarded report goes there whole with `why` `discarded`, the rest to `sent`; clear `flight`; set `lastSentAt = now`. `drop-and-show`: all to `refused` with the receiver's reason; clear `flight`. `keep-and-retry`: flight stays. Each writes `last`. |
+| `prune(today)` | both | A period whose last day is more than 35 days before today is removed from both keys; its waiting and in-flight counts are added to `lost`. |
+| `stopSharing()` | both | For every period: whatever is waiting or in flight moves from `counted` to `local`; `flight` is cleared. Contract § 5 "Sharing off". |
 
-| Operation | Effect |
-|---|---|
-| `record(name, period, sharing, event)` | `counted[name] += 1` if sharing, else `local[name] += 1`; append the event, keep the last 50. |
-| `openReport(period, ticket)` | If a `flight` exists, return it unchanged (a retry is the same report with the same ticket). Otherwise take the waiting counts, at most 1000 per name and 512 names; if none, no report; else store them as `flight` with the new ticket. |
-| `settle(period, ticket, action)` | If `flight` is absent or has a different ticket, change nothing (another tab already settled it). `mark-sent`: `sent += flight.counts`, clear `flight`. `drop-and-show`: `refused += flight.counts`, clear `flight`. `keep-and-retry`: change nothing. All three write `last`. |
-| `prune(today)` | A period whose last day is more than 35 days before today is removed; its waiting and in-flight counts are added to `lost`. |
-
-Every use is: read the key, apply one operation, write the key. Nothing is held in memory
+Every use reads the key, applies one operation, writes the key. Nothing is kept in memory
 between uses (R18).
+
+**Sending is serialised across tabs.** `flush` runs inside
+`navigator.locks.request('tally:<app>', { ifAvailable: true })`: one tab sends at a time, and a
+tab that cannot get the lock skips this round (the other tab is doing the work). The lock is
+held from `openReport` through the reply to `settle`. Where the browser has no Web Locks, the
+tab writes its flight, re-reads it, and posts only if the stored ticket is its own; that
+narrows the window without closing it, and the plan says so rather than claiming otherwise.
+The lock is a port (`lock`) so tests share one between simulated tabs.
+
+**Nothing is posted unless the flight is on disk.** After writing a flight the tab reads the
+key back; if the ticket is not there (storage full, or blocked) it posts nothing. With storage
+unavailable the page counts in memory for display and sends nothing.
 
 **Why this shape survives the cases that matter:**
 
-- *No answer.* `flight` stays. The next attempt posts the identical body. If the first
-  attempt did arrive, the receiver answers "repeat" and the client marks it sent: added once.
-- *Counts recorded while a report is in flight.* They raise `counted`; `flight` is never
-  edited; they go in the next report after this one settles.
-- *Two tabs.* Tab A opens flight F and posts. Tab B reads the key, finds F, posts F again
-  with the same ticket: the receiver adds one of them. Whichever reply lands first settles F;
-  the other finds the ticket gone and changes nothing.
-- *More than 1000 of one name.* The report carries 1000; the rest stays waiting.
-- *A refusal for good.* The counts move to `refused`, so they are neither retried nor
-  silently called sent, and the Metrics page can say how many and why.
-- *Midnight.* The period is computed from the clock at the moment of `record`, in UTC, so a
-  page left open across midnight files each count under its own day.
+- *No answer.* `flight` stays; the next attempt posts the identical body; a receiver that
+  already has it answers "repeat".
+- *Counts recorded while a report is in flight.* They raise `counted` in the other key;
+  `flight` cannot be touched by `record`.
+- *A stale write from a tab that read long ago.* It can only rewrite `counted`/`local`, so the
+  worst case is losing increments made in between: an under-count, clamped at zero waiting.
+- *Two tabs loading together.* One gets the lock and sends; the other skips.
+- *More than 1000 of one name.* 1000 go; the rest waits for the next round.
+- *Midnight.* The period is computed in UTC at the moment of `record`.
+- *A hung request.* The transport abandons it after 15 seconds; the flush ends and the lock
+  is released.
 
-**What it does not survive, stated:** two tabs doing read-apply-write in the same instant can
-lose one increment. `localStorage` has no transaction; the window is one synchronous
-read-then-write. The parent plan accepted this (R18: "re-read from storage every use"). The
-loss is an under-count of one, never a double count, and never touches `flight`.
+**Limits, stated:**
+- Two tabs recording in the same instant can lose one increment (R18 accepted this).
+- A reply lost just before the receiver restarts is added twice on retry: the receiver keeps
+  tickets in memory only (contract § 6, R17, accepted by the owner). The client cannot prevent
+  it. The interleaving test's "never more than recorded" holds for a receiver that does not
+  restart, and says so.
+- A retry that reaches the receiver after its period passed the look-back gets 410 and is
+  shown as refused although the first attempt may have been added. `lost` and `refused` can
+  therefore overstate; they never understate.
 
 ### When a report is sent
 
 `flush()` runs on page load and on return to view (`visibilitychange → visible`), never as the
-page is put away. It does nothing unless sharing is on. It prunes, then walks periods oldest
-first; a period is due if it is not the current one and has anything waiting or in flight, or
-it is the current one, has anything waiting or in flight, and five minutes have passed since
-`lastSendAt` (or there has been no send). It stops at the first `keep-and-retry`, so a
-receiver that is down gets one request per flush, not one per period. A flush already
-running in this tab is not started again. `flushNow()` is the user's button: it skips the
-five-minute rule and nothing else.
+page is put away. It always prunes first, sharing on or off. Then, only if sharing is on and
+it gets the lock, it walks periods oldest first. A period is due if it has anything waiting
+or in flight and either it is not the current period, or five minutes have passed since
+`lastSentAt` — the last **confirmed** send (contract § 5) — or there has been none, or
+`lastSentAt` is in the future (a clock that was set back). It stops at the first
+`keep-and-retry`, so a receiver that is down gets one request per flush. `flushNow()` is the
+user's button: it skips the five-minute rule and nothing else; the contract gains a line
+allowing it, and the receiver's rate limit bounds it.
 
-### Sharing, in this increment only
+### Sharing, in this increment
 
-The app passes `sharing: () => boolean`. croft-pwa keeps its existing switch (default off,
-key `croft-measure-consent`) unchanged. Counts recorded while it is off go to `local` and are
-never sent, including after it is turned on. The rest of R11 — default on, the privacy
-signal, "turning off marks what is waiting as not-to-send", the clear control — is increment
-1.3, which owns the panel those controls live in.
+The app passes `sharing: () => boolean` and calls `stopSharing()` when its switch is turned
+off. croft-pwa keeps its existing switch (default off, key `croft-measure-consent`). Counts
+recorded while it is off go to `local`; turning it off moves what is waiting there too;
+nothing in `local` is ever sent. Left for 1.3: default on, the privacy signal, the clear
+control, and the panel as an export.
 
 ### The console transport marks a report sent
 
@@ -143,7 +162,8 @@ D2 harness, is M4's and is where "built" becomes "observed" for this transport.
   be displayed with "local only, never sent". Nothing used them. A library whose promise is
   "no identity" is easier to believe with none in storage.
 - **Old trial data is discarded, not converted.** `croft-measure-state`, `-device`,
-  `-lastflush` are removed on first run. They are running monthly totals that were never sent
+  `-lastflush` (localStorage) and `croft-measure-session` (sessionStorage) are removed on
+  first run. They are running monthly totals that were never sent
   anywhere and cannot honestly be turned into per-day differences. The sharing choice key is
   left alone (1.3 decides its future once).
 - **`refused` is its own bucket**, not folded into `sent`.
@@ -170,8 +190,8 @@ D2 harness, is M4's and is where "built" becomes "observed" for this transport.
 Read or run 2026-11-29 at `origin/main` `fb96282`.
 
 - `src/tally/measure.ts` behaves as the Problem Statement lists (read in full).
-- 14 files import `tally/measure` (`src/nav.ts`, 13 under `src/pages/`); two record calls sit
-  outside page entries (`src/nav.ts:65` theme toggle).
+- 14 files import `tally/measure` (`src/nav.ts`, 13 under `src/pages/`); 14 record calls, one
+  outside a page entry (`src/nav.ts:65`, the theme toggle).
 - `tsconfig.lib.json` `include` is `["src/pds-walker"]`; `package.json` `exports` has one
   entry and `files` is `["lib"]`. `tests/unit/pds-walker-export.test.ts` is the pattern for
   proving an export: import by package name, load in plain Node, dry-run pack.
@@ -389,6 +409,45 @@ worktree on `src/tally`.
 **Changed:** as above, in Phases and Reasoning.
 **Confirmed:** the contract needs no change for the client; all four `client_cases` tables
 have an owner (one now, one in Phase 3, two in 1.4).
+
+### Pass 2 (reduced): one independent reviewer — 2026-11-29
+One fresh-context reviewer, briefed to refute the ledger, the contract fit, the verified
+claims and the tests. Read-only; ran nothing. Each finding re-checked here before use.
+**Folded in (design):**
+- F1 a `record` in one tab could overwrite a posted flight, re-sending it under a new ticket
+  → two keys; `record` never writes send state.
+- F2 two tabs flushing together each opened a flight for the same counts → the send lock.
+- F3 storage that refuses writes re-sent the same counts every load → post only after the
+  flight is read back; no sending without storage.
+- F5 a hung request blocked every later flush → transport timeout (already built in Phase 3),
+  flag cleared in `finally`, a "never answers" test.
+- F6 `lastSendAt` undefined → `lastSentAt`, set by a confirmed send only; a future value is
+  "no send"; contract line for the user's button.
+- F7 sharing off did not mark waiting counts not-to-send → `stopSharing()` now, not in 1.3.
+- F8 pruning only while sharing → prune first, always.
+- F9 a refusal's reason overwritten → `why` per period; `last` written only on a ticket match.
+- F10 a 200 that drops names shown as sent → dropped and discarded go to `refused`.
+**Folded in (claims and tests):** F11 three wrong statements about version 1 corrected. F12
+test list extended in Phases 2, 4 and 5: interleaving at the level of read, write, post and
+reply; the import test stubs the globals; the e2e seeds the old keys before asserting they are
+removed; one request per flush when the receiver is down; settle after prune; oldest first;
+a period over 1000 drains across rounds; corrupt stored value starts empty without adding to
+`lost`.
+**Stated, not fixed:** F4 a reply lost just before a receiver restart is added twice (R17).
+**Reviewer could not verify:** how each engine refreshes a tab's view of `localStorage`. The
+design no longer depends on it for send state.
+
+### Pass 3: Quality gates — 2026-11-29 (same session; not a fresh context)
+- **Wiring:** every phase names its entry-point test; Phases 2 and 3 are proved through the
+  export in Phase 4, the page in Phase 5.
+- **Tests that can fail:** the import test stubs globals; the e2e seeds before asserting
+  removal; the interleaving test's steps are finer than one operation; case counts pinned.
+- **Observability:** `view()` carries waiting, sent, refused with reasons, lost, and the last
+  attempt; console lines are `[tally]`, debug except a refusal (warning).
+- **Size:** Phase 5 is the largest (a rename-like unit plus two files); acceptable as the
+  deletions and import lines are mechanical.
+- **Validation:** moderate on Phase 5 (by hand in a browser); browser proof of the HTTP
+  transport is M4's.
 
 ## Execution Log
 
