@@ -26,7 +26,10 @@ describe('croft-pwa/pds-walker — the export path', () => {
   });
 
   it('packs only the built library plus package.json, README and LICENSE', () => {
-    const out = execFileSync('npm', ['pack', '--dry-run', '--json'], { cwd: root, encoding: 'utf8' });
+    const out = // --ignore-scripts: `npm pack` would otherwise run `prepare` (a full rebuild of lib/) while
+    // other suites, and the other export suite's pack, are reading lib/ — seen in CI as an
+    // unexpected EOF on a half-written file. The gate builds lib/ before the unit tests run.
+    execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' });
     const parsed = JSON.parse(out) as Array<{ files: Array<{ path: string }> }>;
     const first = parsed[0];
     expect(first).toBeDefined();
