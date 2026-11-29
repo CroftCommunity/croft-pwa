@@ -2,8 +2,7 @@
 // here comes from tests/fixtures/tally/v2/fixtures.json or is written out below by hand;
 // none is produced by the code under test.
 import { describe, it, expect } from 'vitest';
-import { judgeReport } from '../../src/tally/judge';
-import { addDays, isoWeekOfDay, parsePeriod, expandRegistry, checkShape } from '../../src/tally/contract';
+import { judgeReport, addDays, isoWeekOfDay, parsePeriod, periodOf, expandRegistry, checkShape } from 'croft-pwa/tally';
 import { loadFixtures, loadRegistries, rawBodyOf, type FixtureCase } from './tally-fixtures';
 
 const fx = loadFixtures();
@@ -67,6 +66,24 @@ describe('day arithmetic refuses a day that does not exist', () => {
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
     expect(addDays('2024-02-28', 1)).toBe('2024-02-29');
     expect(() => addDays('2026-13-01', 1)).toThrow('not a real UTC day: 2026-13-01');
+  });
+});
+
+describe('periodOf names the period a day belongs to, at each grain', () => {
+  it.each([
+    ['2026-11-29', 'day', '2026-11-29'],
+    ['2026-11-29', 'week', '2026-W48'],
+    ['2026-11-30', 'week', '2026-W49'],
+    ['2027-01-03', 'week', '2026-W53'],
+    ['2026-11-29', 'month', '2026-11'],
+    ['2026-12-01', 'month', '2026-12'],
+  ] as const)('%s at %s grain is %s', (day, grain, period) => {
+    expect(periodOf(day, grain)).toBe(period);
+  });
+  it('throws on a day that does not exist, at every grain', () => {
+    for (const grain of ['day', 'week', 'month'] as const) {
+      expect(() => periodOf('2026-02-30', grain), grain).toThrow('not a real UTC day');
+    }
   });
 });
 

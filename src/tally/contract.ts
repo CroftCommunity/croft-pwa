@@ -31,7 +31,9 @@ export interface TallyRegistry {
   readonly app: string;
   readonly origins: readonly string[];
   readonly grain: Grain;
-  readonly metrics: Readonly<Record<string, { readonly type: string; readonly expires: string }>>;
+  readonly metrics: Readonly<
+    Record<string, { readonly type: string; readonly expires: string; readonly disclosure?: string }>
+  >;
 }
 
 /** The complete, exhaustive shape that may leave a device (§ 1). */
@@ -121,6 +123,13 @@ function parseMonth(period: string): Period | null {
 export function parsePeriod(period: string): Period | null {
   if (dayMs(period) !== null) return { kind: 'day', first: period, last: period };
   return parseWeek(period) ?? parseMonth(period);
+}
+
+/** The period a real UTC day is counted under at a grain: the day, its ISO week, or its month. */
+export function periodOf(day: string, grain: Grain): string {
+  const week = isoWeekOfDay(day); // also the check that the day is real
+  if (grain === 'week') return week;
+  return grain === 'month' ? day.slice(0, 7) : day;
 }
 
 /**

@@ -7,6 +7,10 @@
     "./pds-walker": {
       "types": "./lib/pds-walker/index.d.ts",
       "default": "./lib/pds-walker/index.js"
+    },
+    "./tally": {
+      "types": "./lib/tally/index.d.ts",
+      "default": "./lib/tally/index.js"
     }
   },
   "files": [

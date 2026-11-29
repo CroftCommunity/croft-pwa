@@ -7,12 +7,12 @@ import {
   checkContents,
   checkEnvelope,
   expandRegistry,
-  isoWeekOfDay,
   parsePeriod,
+  periodOf,
   type RefusalReason,
   type Report,
   type TallyRegistry,
-} from './contract';
+} from './contract.js';
 
 export interface JudgeInput {
   /** The receiver's UTC date, `YYYY-MM-DD`. */
@@ -79,10 +79,9 @@ function parseJson(raw: string): unknown {
 
 /** Step 16: a day folds into the app's week or month; a week or month is stored as sent. */
 function storedAs(report: Report, registry: TallyRegistry): string {
-  if (parsePeriod(report.period)?.kind !== 'day') return report.period;
-  if (registry.grain === 'week') return isoWeekOfDay(report.period);
-  if (registry.grain === 'month') return report.period.slice(0, 7);
-  return report.period;
+  return parsePeriod(report.period)?.kind === 'day'
+    ? periodOf(report.period, registry.grain)
+    : report.period;
 }
 
 /** Steps 14 to 17: drop what is undeclared or expired, add the rest. */

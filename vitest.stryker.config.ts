@@ -7,10 +7,13 @@ import { fileURLToPath } from 'node:url';
 // re-export presence — only where the module text comes from changes.
 export default defineConfig({
   resolve: {
-    alias: { 'croft-pwa/pds-walker': fileURLToPath(new URL('./src/pds-walker/index.ts', import.meta.url)) },
+    alias: {
+      'croft-pwa/pds-walker': fileURLToPath(new URL('./src/pds-walker/index.ts', import.meta.url)),
+      'croft-pwa/tally': fileURLToPath(new URL('./src/tally/index.ts', import.meta.url)),
+    },
   },
   test: {
-    include: ['tests/unit/pds-walker-*.test.ts', 'tests/unit/tally-contract.test.ts'],
+    include: ['tests/unit/pds-walker-*.test.ts', 'tests/unit/tally-*.test.ts'],
     environment: 'node',
   },
 });

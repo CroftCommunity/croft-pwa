@@ -113,7 +113,7 @@ coverage.
 - `src/nav.ts` `theme.ts` `log.ts` `version.ts` — shared shell chrome and cores.
 - `src/pds-walker/` — the library (`croft-pwa/pds-walker`): emitted to `lib/` by `build:lib`,
   shipped by `files`, reached only through `exports`; plan `plans/2026-09-08-plan-pds-walker.md`.
-- `src/tally/` — usage counting (formerly `src/measure/`): registry, local store, the wire contract as
+- `src/tally/` — the library `croft-pwa/tally` (usage counting; formerly `src/measure/`): registry, local store, the wire contract as
   code (`contract.ts`, `judge.ts`); contract `docs/TALLY-CONTRACT.md`, cases `tests/fixtures/tally/v2/`;
   plan `plans/2026-11-29-plan-tally-contract-and-rename.md`.
 - `src/sw.ts` + `src/sw-nav.ts` — service worker; the routing decision is a pure,

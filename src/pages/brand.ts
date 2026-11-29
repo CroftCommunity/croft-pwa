@@ -1,8 +1,8 @@
 import { mountChapter } from './chapter';
 import { BRAND } from './standards-content';
-import { measure } from '../tally/measure';
+import { tally } from '../tally-app';
 
-measure.record('page_brand');
+tally.record('page_brand');
 mountChapter('brand', {
   title: 'Brand',
   lede: 'A tuned tectonic palette with colour in one file, contrast recorded, and two honest themes.',

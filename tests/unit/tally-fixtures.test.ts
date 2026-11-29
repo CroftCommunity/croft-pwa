@@ -14,11 +14,10 @@ const CONTRACT_REASONS = [
 ];
 // client_cases keys: each is run by a suite, or deferred to the increment that adds its
 // caller. A new key that is neither fails here.
-const EXERCISED = ['iso_week_of_day'];
+const EXERCISED = ['iso_week_of_day', 'client_action_for_status'];
 const DEFERRED: Record<string, string> = {
   timing_bucket_ms: 'increment 1.4 (timings)',
   region_of_zone: 'increment 1.4 (region)',
-  client_action_for_status: 'increment 1.2 (transport)',
 };
 
 const fx = loadFixtures();

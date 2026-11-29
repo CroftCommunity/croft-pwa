@@ -12,7 +12,7 @@ import {
 import { currentTheme, toggleTheme, type Theme } from '../theme';
 import { VERSION } from '../version';
 import { log } from '../log';
-import { measure } from '../tally/measure';
+import { tally } from '../tally-app';
 
 const CROFT_HOME = 'https://croft.ing';
 
@@ -105,7 +105,7 @@ function content(): HTMLElement {
 
 const app = document.getElementById('app');
 if (!app) throw new Error('settings: #app not found');
-measure.record('page_settings');
+tally.record('page_settings');
 mountShell(app, content());
 registerServiceWorker();
 log.info('shell mounted', 'settings');
