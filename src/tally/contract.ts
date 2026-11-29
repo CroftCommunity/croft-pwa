@@ -65,12 +65,22 @@ function toIso(ms: number): string {
   return `${pad(d.getUTCFullYear(), 4)}-${pad(d.getUTCMonth() + 1, 2)}-${pad(d.getUTCDate(), 2)}`;
 }
 
+/**
+ * Milliseconds of a UTC calendar day, for any year 0000–9999. Not `Date.UTC`, which reads a
+ * year from 0 to 99 as 1900 + year: year 50 is a real year, long past the look-back.
+ */
+function utcMs(year: number, monthIndex: number, day: number): number {
+  const date = new Date(0);
+  date.setUTCFullYear(year, monthIndex, day);
+  return date.getTime();
+}
+
 /** Milliseconds of a real `YYYY-MM-DD`, or null when the date does not exist. */
 function dayMs(day: string): number | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
   if (m === null) return null;
-  const ms = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  // Date.UTC rolls an impossible date forward (31 November → 1 December); a real one
+  const ms = utcMs(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  // The date arithmetic rolls an impossible date forward (31 November → 1 December); a real one
   // survives the round trip unchanged.
   return toIso(ms) === day ? ms : null;
 }
@@ -93,7 +103,7 @@ export function isoWeekOfDay(day: string): string {
   if (ms === null) throw new Error(`not a real UTC day: ${day}`);
   const thursday = ms + (4 - isoWeekday(ms)) * MS_PER_DAY;
   const year = new Date(thursday).getUTCFullYear();
-  const week = Math.floor((thursday - Date.UTC(year, 0, 1)) / (7 * MS_PER_DAY)) + 1;
+  const week = Math.floor((thursday - utcMs(year, 0, 1)) / (7 * MS_PER_DAY)) + 1;
   return `${pad(year, 4)}-W${pad(week, 2)}`;
 }
 
@@ -101,7 +111,7 @@ function parseWeek(period: string): Period | null {
   const m = /^(\d{4})-W(\d{2})$/.exec(period);
   if (m === null) return null;
   // 4 January is always in week 1; step back to that week's Monday, then forward.
-  const jan4 = Date.UTC(Number(m[1]), 0, 4);
+  const jan4 = utcMs(Number(m[1]), 0, 4);
   const first = toIso(jan4 - (isoWeekday(jan4) - 1) * MS_PER_DAY + (Number(m[2]) - 1) * 7 * MS_PER_DAY);
   // A week number the year does not have (W00, W53 of a 52-week year, W54) lands in another
   // week, so naming the week of that Monday back is the whole validity check.
@@ -116,7 +126,7 @@ function parseMonth(period: string): Period | null {
   if (ms === null) return null;
   const d = new Date(ms);
   // Day 0 of the next month is the last day of this one.
-  return { kind: 'month', first, last: toIso(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)) };
+  return { kind: 'month', first, last: toIso(utcMs(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)) };
 }
 
 /** A period string as the days it covers, or null when it is not a real day, ISO week or month (§ 1). */

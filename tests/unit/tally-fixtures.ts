@@ -44,6 +44,8 @@ export interface FixtureCase {
   readonly raw?: string;
   readonly raw_bytes?: number;
   readonly counts_generated?: { readonly prefix: string; readonly count: number };
+  /** With `body`: the JSON text followed by spaces up to exactly this many bytes. */
+  readonly pad_to_bytes?: number;
   readonly expect: {
     readonly status: number;
     readonly reply?: CaseReply;
@@ -86,6 +88,7 @@ export function loadRegistries(fx: Fixtures): Record<string, RegistryFile> {
 export function rawBodyOf(c: FixtureCase): string {
   if (c.raw !== undefined) return c.raw;
   if (c.raw_bytes !== undefined) return 'x'.repeat(c.raw_bytes);
+  if (c.pad_to_bytes !== undefined) return JSON.stringify(c.body).padEnd(c.pad_to_bytes, ' ');
   if (c.counts_generated === undefined) return JSON.stringify(c.body);
   const { prefix, count } = c.counts_generated;
   const counts = Object.fromEntries(
