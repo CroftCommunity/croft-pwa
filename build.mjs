@@ -9,6 +9,7 @@ import { gzipSync } from 'node:zlib';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
+import { readTallyEndpoint } from './tools/tally-endpoint.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, 'dist');
@@ -26,6 +27,10 @@ function computeVersion() {
 }
 
 const version = computeVersion();
+
+// Where this build sends usage reports. Unset (every CI and PR-preview build): nowhere,
+// reports go to the console. A bad value throws here and fails the build.
+const tally = readTallyEndpoint(process.env.TALLY_ENDPOINT);
 
 // Pre-paint theme init: byte-identical across every page (injected via the
 // %THEME_INIT% token, never hand-copied), so ONE CSP hash covers it. Keep this
@@ -108,7 +113,7 @@ const result = await esbuild.build({
   entryNames: 'assets/[name]-[hash]',
   outdir: dist,
   metafile: true,
-  define: { __CROFT_VERSION__: JSON.stringify(version) },
+  define: { __CROFT_VERSION__: JSON.stringify(version), __TALLY_ENDPOINT__: JSON.stringify(tally.endpoint) },
 });
 
 function entryHref(srcEntry) {
@@ -199,8 +204,9 @@ const cspFor = (page) => [
   // sign-in sheet's REGISTERED providers can be, and are, read from the same
   // JSON the sheet renders from — each is its own authorization server (probed
   // 2026-08-29), so discovery, PAR and token all stay inside this allowlist.
+  // The usage-count receiver's origin joins the list only when TALLY_ENDPOINT is set.
   // A page entry may widen connect-src (rings.html: `https:`); nothing else widens.
-  `connect-src 'self' https://public.api.bsky.app https://plc.directory https://bsky.social https://*.host.bsky.network ${PROVIDER_ORIGINS.join(' ')}${page.connectSrc ? ` ${page.connectSrc}` : ''}`,
+  `connect-src 'self' https://public.api.bsky.app https://plc.directory https://bsky.social https://*.host.bsky.network ${PROVIDER_ORIGINS.join(' ')}${tally.origin ? ` ${tally.origin}` : ''}${page.connectSrc ? ` ${page.connectSrc}` : ''}`,
   "worker-src 'self'",
   `script-src 'self' 'sha256-${sha256base64(THEME_INIT_JS)}'`,
 ].join('; ');

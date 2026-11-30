@@ -46,17 +46,40 @@ already has it does not add it twice.
 
 ## What runs here today
 
-No receiver is configured. croft-pwa uses the console transport: a report is written to the
-console with the `[tally]` tag and nothing leaves the device. The Metrics page shows the
-registry, this device's counts by day and what became of each, and the exact next report.
+No receiver is configured for the deployed site. It uses the console transport: a report is
+written to the console with the `[tally]` tag and nothing leaves the device. The Metrics page
+shows the registry, this device's counts by day and what became of each, and the exact next
+report.
+
+Where a build sends is fixed when it is built, by the `TALLY_ENDPOINT` environment variable
+(`tools/tally-endpoint.mjs` reads and checks it; `src/tally-destination.ts` acts on it).
+Unset, which is every CI, Pages and PR-preview build today, means the console. Set, it must
+be an `https://…/v1/report` address (plain `http` only for `localhost` or `127.0.0.1`), or
+the build fails. A build with it set posts to that address, adds that one origin to
+`connect-src`, and the Metrics page's send button names the host.
+
+## Trying it against a real receiver on your own machine
+
+```bash
+node tools/tally-local.mjs /path/to/tally
+```
+
+`/path/to/tally` is the receiver binary (croft-stack, `relay/source`:
+`cargo build -p croft-tally`, then `target/debug/tally`). The script starts the receiver on
+`127.0.0.1:8787` with a throwaway database, builds the site pointed at it, and serves it on
+`http://localhost:4173`. Open the Metrics page, turn sharing on, visit a few pages, and read
+the totals with the `tally show` line the script prints. It leaves `dist/` as the pointed
+build; `npm run build` puts the default back.
 
 ## Known limits
 
 - Two tabs recording in the same instant can lose one count (never double one).
 - A reply lost just before the receiver restarts is added twice on retry: the receiver keeps
   tickets in memory only (contract § 6).
-- The HTTP transport is proved against a fake receiver built on the contract's own cases,
-  not yet in a browser against a real one.
+- The HTTP transport is proved in the gate against a fake receiver built on the contract's
+  own cases. In a browser against the real receiver it has been run by hand on one machine
+  (2026-11-30, Chromium, `tools/tally-local.mjs`); no gated test builds with
+  `TALLY_ENDPOINT` set yet.
 
 ## Verified by the gate
 

@@ -1,9 +1,10 @@
 // croft-pwa's one tally instance: its registry, this browser's storage, the sharing switch,
-// and the console transport — no receiver is configured, so a report is written to the
-// console and nothing leaves the device.
-import { createTally, consoleTransport, type StoragePort } from 'croft-pwa/tally';
+// and where reports go. That is fixed when the site is built (src/tally-destination.ts):
+// with no receiver set, a report is written to the console and nothing leaves the device.
+import { createTally, type StoragePort } from 'croft-pwa/tally';
 import { REGISTRY } from './tally-registry';
 import { getConsent } from './tally-consent';
+import { TALLY_ENDPOINT, destinationFor } from './tally-destination';
 
 // Reaching for `localStorage` can itself throw when storage is blocked; inside the port the
 // library sees the throw and counts in memory for the page instead.
@@ -31,10 +32,13 @@ function forgetTrialData(): void {
 
 forgetTrialData();
 
+/** Where this build's reports go, for the Metrics page to say in words. */
+export const destination = destinationFor(TALLY_ENDPOINT, (line, report) => console.info(`${line} ${JSON.stringify(report)}`));
+
 export const tally = createTally({
   registry: REGISTRY,
   storage,
-  transport: consoleTransport((line, report) => console.info(`${line} ${JSON.stringify(report)}`)),
+  transport: destination.transport,
   sharing: getConsent,
   page: () => location.pathname,
 });

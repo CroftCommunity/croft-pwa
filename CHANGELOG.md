@@ -41,6 +41,12 @@ Contexts: site · pds-walker · tally
   code and no longer blocks as `UNKNOWN`; a registry package, another org's repository, a
   bundled dependency and a package not in the lockfile still do. `package.json` states the
   licence, `AGPL-3.0-or-later`.
+- **tally:** (2026-11-30) a build can be pointed at a receiver. With the `TALLY_ENDPOINT`
+  environment variable set at build time the site posts its reports there, allows that one
+  origin in its content security policy, and the Metrics page's send button names the host.
+  Unset, nothing changes: reports go to the console and nothing leaves the device, which is
+  still how the deployed site is built. `node tools/tally-local.mjs /path/to/tally` runs the
+  whole loop on one machine against the real receiver.
 
 ## [pds-walker 0.1.0] — 2026-09-08
 
