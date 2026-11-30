@@ -1,13 +1,13 @@
 // Metrics page: everything usage counting holds, shown in full. What is counted (each
 // counter's plain-language line and the day it stops), this device's counts by day and what
-// became of each, the EXACT report that would be sent next, and the sharing switch. No
-// receiver is configured: a report is written to the console and nothing leaves the device.
+// became of each, the EXACT report that would be sent next, the sharing switch, and where a
+// report goes: the receiver this build was made for, or the console when there is none.
 import { mountShell } from '../nav';
 import { registerServiceWorker } from '../sw-register';
 import { log } from '../log';
 import type { PeriodView, TallyView } from 'croft-pwa/tally';
 import { REGISTRY } from '../tally-registry';
-import { tally, firstFlush } from '../tally-app';
+import { tally, firstFlush, destination } from '../tally-app';
 import { getConsent, setConsent } from '../tally-consent';
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -85,7 +85,7 @@ function nextPanel(view: TallyView, redraw: () => void): HTMLElement {
 
   const btn = el('button', 'btn btn-primary');
   btn.setAttribute('data-testid', 'flush-now');
-  btn.textContent = 'Send now (to the console: no receiver is configured)';
+  btn.textContent = `Send now (to ${destination.label})`;
   btn.addEventListener('click', () => {
     void tally.flushNow().then(redraw);
   });

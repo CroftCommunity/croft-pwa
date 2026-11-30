@@ -1,6 +1,6 @@
 // Sharing consent (opt-in/out). LOCAL counting is always on and always visible on
 // the Metrics page — it never leaves the device. This toggle governs only whether
-// a report is made at all (here it would go to the console: no receiver is configured).
+// a report is made at all (where it goes is the build's: src/tally-destination.ts).
 // Default OFF: nothing is shared until the user opts in. The default, the privacy signal
 // and the clear control are the library's in increment 1.3.
 const KEY = 'croft-measure-consent';

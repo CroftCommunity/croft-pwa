@@ -28,6 +28,10 @@ script-src 'self' 'sha256-<pre-paint theme init>'
   ignore it there (it must be an HTTP header). The static host applies it. This
   is noted so a reviewer does not read the omission as a gap.
 
+**The usage-count receiver (2026-11-30).** A build made with `TALLY_ENDPOINT` set adds that
+receiver's one origin to `connect-src` on every page (`docs/TELEMETRY.md`). No build is made
+that way today, so the deployed policy is unchanged.
+
 **The one per-page exception (2026-09-08).** `rings.html` alone carries `connect-src …
 https:` — it reads follow records from arbitrary PDS hosts (any `did:plc` or `did:web`
 account's server), signed out, holding no session or secret, so no static allowlist can
