@@ -46,14 +46,17 @@ already has it does not add it twice.
 
 ## What runs here today
 
-No receiver is configured for the deployed site. It uses the console transport: a report is
-written to the console with the `[tally]` tag and nothing leaves the device. The Metrics page
-shows the registry, this device's counts by day and what became of each, and the exact next
-report.
+The published site sends to the receiver at `tally.croft.ing` (croft-stack, crate
+`croft-tally`; since 2026-12-03), and only when sharing is on, which is still off until a
+visitor turns it on. The Metrics page shows the registry, this device's counts by day and
+what became of each, the exact next report, and names the host a report goes to. The gate's
+build and every PR preview have no receiver set: they use the console transport, a report is
+written to the console with the `[tally]` tag, and nothing leaves the device.
 
 Where a build sends is fixed when it is built, by the `TALLY_ENDPOINT` environment variable
 (`tools/tally-endpoint.mjs` reads and checks it; `src/tally-destination.ts` acts on it).
-Unset, which is every CI, Pages and PR-preview build today, means the console. Set, it must
+Unset, which is the gate's build and every PR preview, means the console. The Pages deploy
+job in `.github/workflows/ci.yml` sets it. Set, it must
 be an `https://…/v1/report` address (plain `http` only for `localhost` or `127.0.0.1`), or
 the build fails. A build with it set posts to that address, adds that one origin to
 `connect-src`, and the Metrics page's send button names the host.
@@ -77,25 +80,9 @@ build; `npm run build` puts the default back.
 - A reply lost just before the receiver restarts is added twice on retry: the receiver keeps
   tickets in memory only (contract § 6).
 - The HTTP transport is proved in the gate against a fake receiver built on the contract's
-  own cases. In a browser against the real receiver it has been run by hand on one machine
-  (2026-11-30, Chromium, `tools/tally-local.mjs`); no gated test builds with
-  `TALLY_ENDPOINT` set yet.
-
-## Verified by the gate
-
-- Unit, through the package export: the 88 hand-written contract cases; the ledger's
-  operations; both transports against the fixture-driven fake receiver; `createTally` for
-  the difference-only rule, two tabs, a lost reply, a receiver that is down, UTC midnight,
-  sharing off, storage that refuses writes; 50 seeded interleavings of two tabs over a lossy
-  network ending with the receiver holding exactly what was counted.
-- e2e: on the built Metrics page a second report carries only what was counted since the
-  first; sharing is opt-in and persists; turning it off withdraws what was waiting; the
-  trial's old keys are removed; **no request leaves the origin**.
-
-## Difference from arecipe's proof
-
-arecipe's `measure-proof` uses a YAML registry with a generator and ships the
-re-linkage attack analysis, synthetic corpus, flow reconstruction, and infra
-math that validated the design. croft-pwa extracts the **product core** only,
-with the registry as typed data (no codegen) for a smaller, less brittle surface. Where the
-proof kept one running total and re-sent it, the library keeps a ledger and sends differences.
+  own cases. No gated test builds with `TALLY_ENDPOINT` set, so the build the gate tests is
+  not byte for byte the build that is published: the published one differs by the endpoint
+  constant and one `connect-src` origin. That wiring is checked by hand after a deploy.
+- The receiver knows this app's counters from a copy of `src/tally-registry.ts` in
+  croft-stack (`tally/deploy/registries/croft-pwa.json`). A counter added here is dropped by
+  the receiver until that copy is updated and deployed, so update it first.

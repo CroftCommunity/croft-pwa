@@ -99,8 +99,8 @@ function nextPanel(view: TallyView, redraw: () => void): HTMLElement {
       'guide-note',
       'Any web request also carries things a page cannot remove: the address of your ' +
         'connection, your browser’s name and language, and the site it came from. They are not ' +
-        'in the report, and a receiver built to this contract does not keep them. Here no ' +
-        'request is made at all.',
+        'in the report, and a receiver built to this contract does not keep them. ' +
+        destination.requestNote,
     ),
   );
   return panel;

@@ -9,6 +9,13 @@ Started 2026-08-29; earlier history is in `git log`.
 
 Contexts: site · pds-walker · tally
 
+## 2026-12
+
+- **site · tally:** (2026-12-03) the published site sends usage reports to
+  `https://tally.croft.ing/v1/report`, for visitors who have turned sharing on (it is still
+  off by default). The Metrics page names the host and says a request is made. PR previews
+  and the gate's build still send nothing.
+
 ## 2026-11
 
 - **tally:** (2026-11-29) the usage-count report format is written down and checkable.

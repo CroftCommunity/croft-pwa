@@ -86,5 +86,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # The published site, and only it, sends usage reports to the receiver
+      # (docs/TELEMETRY.md). The gate above and every PR preview build without
+      # this, so they write reports to the console and send nothing.
       - run: npm run build
+        env:
+          TALLY_ENDPOINT: https://tally.croft.ing/v1/report
       - run: bash scripts/pages-deploy.sh root dist "deploy ${{ github.sha }} to Pages"
