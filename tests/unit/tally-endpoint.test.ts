@@ -50,6 +50,7 @@ describe('where this build sends reports', () => {
     expect(await destination.transport(report)).toEqual({ action: 'mark-sent' });
     expect(lines).toHaveLength(1);
     expect(fetched).not.toHaveBeenCalled();
+    expect(destination.requestNote).toBe('Here no request is made at all.');
   });
 
   it('with an endpoint posts there, writes nothing to the console, and names the host', async () => {
@@ -62,5 +63,6 @@ describe('where this build sends reports', () => {
     expect(fetched).toHaveBeenCalledTimes(1);
     expect(fetched.mock.calls[0]?.[0]).toBe('http://127.0.0.1:8787/v1/report');
     expect(lines).toEqual([]);
+    expect(destination.requestNote).toBe('Here a report is one request to 127.0.0.1:8787, and nothing else is sent with it.');
   });
 });
