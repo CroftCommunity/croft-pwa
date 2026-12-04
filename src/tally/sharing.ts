@@ -25,12 +25,13 @@ export interface SharingOptions {
   readonly privacySignal?: () => boolean;
 }
 
+/** Its members are plain functions, safe to hand over on their own (`sharing: sharing.on`). */
 export interface Sharing {
-  state(): SharingState;
+  readonly state: () => SharingState;
   /** `state().on`, in the shape `createTally` asks for. */
-  on(): boolean;
+  readonly on: () => boolean;
   /** Record the visitor's own choice. It is stored as a value; choosing on never removes it. */
-  choose(on: boolean): SharingState;
+  readonly choose: (on: boolean) => SharingState;
 }
 
 /** `navigator.globalPrivacyControl === true`; false where there is no navigator or no such property. */

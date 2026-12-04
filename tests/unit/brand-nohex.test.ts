@@ -15,6 +15,11 @@ describe('brand: hex is confined to tokens.css', () => {
     expect(matches).toEqual([]);
   });
 
+  it('the tally panel\'s stylesheet contains no raw hex: it takes the host\'s colours', () => {
+    const matches = read('src/tally/panel.css').match(HEX) ?? [];
+    expect(matches).toEqual([]);
+  });
+
   it('tokens.css is where the palette actually lives (sanity)', () => {
     const matches = read('tokens.css').match(HEX) ?? [];
     expect(matches.length).toBeGreaterThan(10);
