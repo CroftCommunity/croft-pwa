@@ -1,7 +1,7 @@
 // The sharing choice (plan 2026-12-04, phase 1): the visitor's stored choice wins, then the
 // browser's privacy signal, then the app's default; and the state says which is in force.
-import { describe, it, expect } from 'vitest';
-import { createSharing, sharingSentence, type StoragePort } from 'croft-pwa/tally';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { browserPrivacySignal, createSharing, sharingSentence, type StoragePort } from 'croft-pwa/tally';
 
 interface TestStorage extends StoragePort {
   readonly data: Map<string, string>;
@@ -151,6 +151,37 @@ describe('the sharing choice', () => {
 
   it('without a signal function, a runtime with no navigator reads as no signal', () => {
     expect(createSharing({ app: 'example', storage: storageOf() }).state().because).toBe('default');
+  });
+});
+
+describe('an unsaved choice of on', () => {
+  it('holds as on for the page, over a stored off', () => {
+    const storage = storageOf({ [KEY]: 'off' });
+    storage.failWrites = true;
+    const sharing = createSharing({ app: 'example', storage, privacySignal: quiet });
+    expect(sharing.choose(true)).toEqual({ on: true, because: 'you', saved: false });
+    expect(sharing.on()).toBe(true);
+  });
+});
+
+describe('the browser\'s privacy signal', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is on only when navigator.globalPrivacyControl is exactly true', () => {
+    vi.stubGlobal('navigator', { globalPrivacyControl: true });
+    expect(browserPrivacySignal()).toBe(true);
+    expect(createSharing({ app: 'example', storage: storageOf() }).state()).toEqual({ on: false, because: 'privacy-signal', saved: true });
+    for (const value of [false, undefined, 1, 'true']) {
+      vi.stubGlobal('navigator', { globalPrivacyControl: value });
+      expect(browserPrivacySignal(), String(value)).toBe(false);
+    }
+  });
+
+  it('is off where the browser has no such property, or there is no navigator at all', () => {
+    vi.stubGlobal('navigator', {});
+    expect(browserPrivacySignal()).toBe(false);
+    vi.stubGlobal('navigator', undefined);
+    expect(browserPrivacySignal()).toBe(false);
   });
 });
 

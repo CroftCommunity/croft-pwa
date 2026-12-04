@@ -457,6 +457,17 @@ describe('time', () => {
     expect(t.view().periods).toEqual([]);
   });
 
+  it('a flush with nothing old to remove does not rewrite the counts', async () => {
+    // Every write of the counts is a chance to overwrite another tab's; none is made idly.
+    const w = world();
+    const t = w.tab();
+    t.record('page_home');
+    await t.flushNow();
+    const write = vi.spyOn(w.storage, 'setItem');
+    await t.flush();
+    expect(write.mock.calls.filter(([key]) => key === 'tally:example:counts')).toEqual([]);
+  });
+
   it('removes a period past the look-back that was sent in full, and counts nothing as lost', async () => {
     const w = world();
     const t = w.tab();
@@ -1129,6 +1140,21 @@ describe('sharing that is off, for whatever reason, withdraws what was waiting',
     expect(other.view().next).toEqual([]);
   });
 
+  it('withdraws today\'s waiting counts even inside the five minutes after a send', async () => {
+    // The send floor holds today's report back; it must not hold back the withdrawal.
+    const w = world();
+    const t = w.tab();
+    t.record('page_home');
+    await t.flushNow();
+    t.record('page_home'); // waiting, and held by the floor
+    w.sharing.on = false;
+    expect(t.view().periods[0]).toEqual(expect.objectContaining({ sent: { page_home: 1 }, waiting: {}, local: { page_home: 1 } }));
+    w.sharing.on = true;
+    w.clock.now += 10 * MIN;
+    await t.flush();
+    expect(w.receiver.requests).toHaveLength(1);
+  });
+
   it('with nothing waiting, being off writes nothing', () => {
     const w = world();
     w.sharing.on = false;
@@ -1213,6 +1239,29 @@ describe('clear', () => {
     expect(t.view().periods).toHaveLength(1);
     expect(() => t.clear()).not.toThrow();
     expect(t.view()).toEqual(expect.objectContaining({ periods: [], events: [] }));
+  });
+
+  it('on a page whose writes are failing, still removes what an earlier page stored', () => {
+    const w = world();
+    w.tab().record('page_home'); // an earlier page, stored
+    const t = w.tab();
+    w.storage.failWrites = true;
+    t.record('page_home'); // this page can no longer store
+    expect(t.view().storage).toBe('unavailable');
+    t.clear();
+    expect([...w.storage.data.keys()]).toEqual([]);
+    expect(t.view().periods).toEqual([]);
+  });
+
+  it('when storage refuses the removal itself, does not throw and shows nothing', () => {
+    const w = world();
+    const t = w.tab();
+    t.record('page_home');
+    w.storage.removeItem = () => {
+      throw new Error('blocked');
+    };
+    expect(() => t.clear()).not.toThrow();
+    expect(t.view()).toEqual(expect.objectContaining({ periods: [], events: [], storage: 'unavailable' }));
   });
 
   it('ACCEPTED RACE: another tab caught mid-record writes the old counts back, and they are sent again', async () => {

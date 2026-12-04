@@ -304,7 +304,7 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
     clear() {
       // This page's own copy first: it is what a later storage failure would fall back to.
       memory.clear();
-      if (degraded) return;
+      // Tried even on a page that has stopped storing: an earlier page's data may be there.
       try {
         options.storage.removeItem(keys.counts);
         options.storage.removeItem(keys.sends);
