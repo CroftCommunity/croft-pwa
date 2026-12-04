@@ -441,23 +441,48 @@ describe('time', () => {
     }
   });
 
-  it('drops a period past the look-back unsent and says how many, with sharing on or off', async () => {
-    for (const on of [true, false]) {
-      const w = world();
-      const t = w.tab();
-      w.receiver.faults.down = true;
-      t.record('page_home');
-      t.record('page_home');
-      await t.flush();
-      w.sharing.on = on;
-      w.clock.now += 35 * DAY;
-      await t.flush();
-      expect(t.view().lost, `35 days, sharing ${on}`).toBe(0);
-      w.clock.now += DAY;
-      await t.flush();
-      expect(t.view().lost, `36 days, sharing ${on}`).toBe(2);
-      expect(t.view().periods, `sharing ${on}`).toEqual([]);
-    }
+  it('drops a period past the look-back unsent and says how many', async () => {
+    const w = world();
+    const t = w.tab();
+    w.receiver.faults.down = true;
+    t.record('page_home');
+    t.record('page_home');
+    await t.flush();
+    w.clock.now += 35 * DAY;
+    await t.flush();
+    expect(t.view().lost, '35 days').toBe(0);
+    w.clock.now += DAY;
+    await t.flush();
+    expect(t.view().lost, '36 days').toBe(2);
+    expect(t.view().periods).toEqual([]);
+  });
+
+  it('removes a period past the look-back that was sent in full, and counts nothing as lost', async () => {
+    const w = world();
+    const t = w.tab();
+    t.record('page_home');
+    await t.flushNow();
+    expect(t.view().periods).toHaveLength(1);
+    w.clock.now += 36 * DAY;
+    await t.flush();
+    expect(t.view().periods).toEqual([]);
+    expect(t.view().lost).toBe(0);
+    expect(w.logs.filter((line) => line.includes('dropped'))).toEqual([]);
+  });
+
+  it('counts withdrawn by sharing going off are not "dropped unsent" when their period ages out', async () => {
+    // They were not lost: the visitor's sharing was off, so they were never going to be sent.
+    const w = world();
+    const t = w.tab();
+    w.receiver.faults.down = true;
+    t.record('page_home');
+    t.record('page_home');
+    await t.flush();
+    w.sharing.on = false;
+    w.clock.now += 36 * DAY;
+    await t.flush();
+    expect(t.view().lost).toBe(0);
+    expect(t.view().periods).toEqual([]);
   });
 
   it('holds a day that is still in the future (a clock that was set back) instead of having it refused', async () => {
@@ -683,13 +708,6 @@ describe('the view a page may show', () => {
     expect(t.view().next).toEqual([]);
   });
 
-  it('with sharing switched off, what was counted while on is not offered as next', () => {
-    const w = world();
-    const t = w.tab();
-    t.record('page_home');
-    w.sharing.on = false; // the app has not called stopSharing yet
-    expect(t.view().next).toEqual([]);
-  });
 
   it('with sharing off there is nothing next', () => {
     const w = world();
@@ -1034,5 +1052,183 @@ describe('seeded interleaving: two tabs, a lossy network, and time passing', () 
     expect(pending).toHaveLength(0);
     expect(overCounted()).toEqual([]);
     expect(Object.fromEntries(w.receiver.totals)).toEqual(Object.fromEntries(counted));
+  });
+});
+
+/** A transport that waits to be told what the receiver answered. */
+function heldTransport(): { transport: Transport; posted: Promise<void>; answer(outcome: Awaited<ReturnType<Transport>>): void } {
+  let entered: () => void = () => undefined;
+  let release: (outcome: Awaited<ReturnType<Transport>>) => void = () => undefined;
+  const posted = new Promise<void>((resolve) => (entered = resolve));
+  const answered = new Promise<Awaited<ReturnType<Transport>>>((resolve) => (release = resolve));
+  return {
+    transport: () => {
+      entered();
+      return answered;
+    },
+    posted,
+    answer: release,
+  };
+}
+
+const COUNTS_KEY = 'tally:example:counts';
+const SENDS_KEY = 'tally:example:sends';
+
+describe('sharing that is off, for whatever reason, withdraws what was waiting', () => {
+  // Nobody has to call stopSharing: the privacy signal can appear, or another tab can choose
+  // off, without this page's switch being pressed (plan 2026-12-04, Pass 2 finding 3).
+  it('a view withdraws: what was waiting is shown as not shared, and is not sent when sharing returns', async () => {
+    const w = world();
+    const t = w.tab();
+    t.record('page_home');
+    w.sharing.on = false;
+    const view = t.view();
+    expect(view.next).toEqual([]);
+    expect(view.periods).toEqual([expect.objectContaining({ period: D, waiting: {}, local: { page_home: 1 } })]);
+    w.sharing.on = true;
+    await t.flushNow();
+    expect(w.receiver.requests).toHaveLength(0);
+  });
+
+  it('a record withdraws what was counted before it', async () => {
+    const w = world();
+    const t = w.tab();
+    t.record('page_home');
+    w.sharing.on = false;
+    t.record('page_home');
+    w.sharing.on = true;
+    await t.flushNow();
+    expect(w.receiver.requests).toHaveLength(0);
+    expect(t.view().periods[0]?.local).toEqual({ page_home: 2 });
+  });
+
+  it('a flush withdraws, in storage, without a view being asked for', async () => {
+    const w = world();
+    const t = w.tab();
+    t.record('page_home');
+    w.sharing.on = false;
+    expect(await t.flush()).toBe('idle');
+    const stored = JSON.parse(w.storage.data.get(COUNTS_KEY) ?? '') as { periods: Record<string, { counted: object; local: object }> };
+    expect(stored.periods[D]).toEqual({ counted: {}, local: { page_home: 1 } });
+  });
+
+  it('a report in flight is dropped and its late answer changes nothing', async () => {
+    const w = world();
+    const held = heldTransport();
+    const t = w.tab(held.transport);
+    t.record('page_home');
+    const sending = t.flushNow();
+    await held.posted;
+    w.sharing.on = false;
+    const other = w.tab();
+    expect(other.view().periods[0]).toEqual(expect.objectContaining({ inFlight: {}, waiting: {}, local: { page_home: 1 } }));
+    held.answer({ action: 'mark-sent' });
+    await sending;
+    w.sharing.on = true;
+    expect(other.view().periods[0]).toEqual(expect.objectContaining({ sent: {}, local: { page_home: 1 } }));
+    expect(other.view().next).toEqual([]);
+  });
+
+  it('with nothing waiting, being off writes nothing', () => {
+    const w = world();
+    w.sharing.on = false;
+    const t = w.tab();
+    t.record('page_home');
+    const write = vi.spyOn(w.storage, 'setItem');
+    t.view();
+    t.view();
+    expect(write).not.toHaveBeenCalled();
+  });
+});
+
+describe('clear', () => {
+  it('leaves nothing to show', async () => {
+    const w = world();
+    const t = w.tab();
+    t.record('page_home');
+    await t.flushNow();
+    t.record('page_recipe');
+    t.clear();
+    expect(t.view()).toEqual(
+      expect.objectContaining({ periods: [], events: [], next: [], last: null, lastSentAt: null, lost: 0, storage: 'ok' }),
+    );
+  });
+
+  it('removes both stored values and leaves the sharing choice alone', async () => {
+    const w = world();
+    w.storage.data.set('tally:example:sharing', 'on');
+    const t = w.tab();
+    t.record('page_home');
+    await t.flushNow();
+    expect([...w.storage.data.keys()].sort()).toEqual([COUNTS_KEY, SENDS_KEY, 'tally:example:sharing']);
+    t.clear();
+    expect([...w.storage.data.entries()]).toEqual([['tally:example:sharing', 'on']]);
+  });
+
+  it('what is counted afterwards is sent in full, not swallowed by what was sent before', async () => {
+    const w = world();
+    const t = w.tab();
+    t.record('page_home');
+    await t.flushNow();
+    t.clear();
+    t.record('page_home');
+    await t.flushNow();
+    expect(bodies(w.receiver).map((b) => b.counts)).toEqual([{ page_home: 1 }, { page_home: 1 }]);
+    expect(bodies(w.receiver)[1]?.ticket).not.toBe(bodies(w.receiver)[0]?.ticket);
+  });
+
+  it('while a report is being posted: its answer changes nothing and nothing is written back', async () => {
+    const w = world();
+    const held = heldTransport();
+    const t = w.tab(held.transport);
+    t.record('page_home');
+    const sending = t.flushNow();
+    await held.posted;
+    t.clear();
+    held.answer({ action: 'mark-sent' });
+    await sending;
+    expect([...w.storage.data.keys()]).toEqual([]);
+    expect(t.view().periods).toEqual([]);
+    const next = w.tab();
+    next.record('page_recipe');
+    await next.flushNow();
+    expect(bodies(w.receiver).map((b) => b.counts)).toEqual([{ page_recipe: 1 }]);
+  });
+
+  it('empties this page\'s own copy too: storage failing afterwards does not bring the counts back', () => {
+    const w = world();
+    const t = w.tab();
+    t.record('page_home');
+    t.clear();
+    w.storage.failReads = true;
+    expect(t.view()).toEqual(expect.objectContaining({ periods: [], events: [], storage: 'unavailable' }));
+  });
+
+  it('on a page whose storage is blocked, empties what the page held and does not throw', () => {
+    const w = world();
+    w.storage.failReads = true;
+    w.storage.failWrites = true;
+    const t = w.tab();
+    t.record('page_home');
+    expect(t.view().periods).toHaveLength(1);
+    expect(() => t.clear()).not.toThrow();
+    expect(t.view()).toEqual(expect.objectContaining({ periods: [], events: [] }));
+  });
+
+  it('ACCEPTED RACE: another tab caught mid-record writes the old counts back, and they are sent again', async () => {
+    // The other tab read the counts, this tab cleared, the other tab wrote. What comes back
+    // has no record of what was sent, so it goes out a second time. One synchronous
+    // read-then-write wide; closing it needs a stored generation number (docs/TELEMETRY.md).
+    const w = world();
+    const t = w.tab();
+    const other = w.tab();
+    t.record('page_home');
+    await t.flushNow();
+    const beforeClear = w.storage.data.get(COUNTS_KEY) ?? null;
+    t.clear();
+    w.storage.staleOnce.set(COUNTS_KEY, beforeClear);
+    other.record('page_recipe');
+    await other.flushNow();
+    expect(bodies(w.receiver).map((b) => b.counts)).toEqual([{ page_home: 1 }, { page_home: 1, page_recipe: 1 }]);
   });
 });

@@ -101,8 +101,14 @@ export interface Tally<R extends TallyRegistry = TallyRegistry> {
   flush(): Promise<FlushResult>;
   /** The user's own button: as `flush`, without the five-minute wait. */
   flushNow(): Promise<FlushResult>;
-  /** Call when the user turns sharing off: nothing counted so far will be sent. */
+  /**
+   * Nothing counted so far will be sent. The library also does this by itself whenever it
+   * is asked to record, flush or show a view and finds sharing off, so a switch that
+   * forgets to call it, or sharing that went off some other way, still withdraws.
+   */
   stopSharing(): void;
+  /** Remove everything this library stored for the app, except the sharing choice. */
+  clear(): void;
   view(): TallyView;
   /**
    * Flush now and on each return to view; never as the page is put away. Resolves with the
@@ -185,8 +191,11 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
     const counts = readCounts();
     const sends = readSends();
     const pruned = prune(counts, sends, today());
-    if (pruned.sends.lost === sends.lost) return;
-    log.info(`dropped ${pruned.sends.lost - sends.lost} counts unsent: their period is more than 35 days old`);
+    // An old period goes whether or not anything in it was still owed: one that was fully
+    // sent, or only ever local, must not stay on the device for good.
+    if (knownPeriods(pruned.counts, pruned.sends).length === knownPeriods(counts, sends).length) return;
+    const lost = pruned.sends.lost - sends.lost;
+    if (lost > 0) log.info(`dropped ${lost} counts unsent: their period is more than 35 days old`);
     writeCounts(pruned.counts);
     writeSends(pruned.sends);
   };
@@ -215,10 +224,26 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
       return false;
     }
     const outcome = await post({ v: 2, app: registry.app, period, ticket, counts });
-    writeSends(settle(readSends(), { period, ticket, outcome, now: now() }));
+    // An answer for a report that is no longer this period's flight (sharing went off, or
+    // the ledger was cleared, while it was out) changes nothing, and so writes nothing.
+    const before = readSends();
+    const after = settle(before, { period, ticket, outcome, now: now() });
+    if (after !== before) writeSends(after);
     if (outcome.action === 'drop-and-show') log.warn(`report for ${period} refused: ${outcome.reason ?? 'refused'}`, counts);
     else log.debug(`report for ${period}: ${outcome.action}${outcome.reason === undefined ? '' : ` (${outcome.reason})`}`);
     return outcome.action !== 'keep-and-retry';
+  };
+
+  const withdraw = (): void => {
+    const stopped = stopSharing(readCounts(), readSends());
+    writeCounts(stopped.counts);
+    writeSends(stopped.sends);
+  };
+  /** Sharing is off and something is still waiting or in flight: make it local for good. */
+  const withdrawIfOff = (): void => {
+    if (sharing()) return;
+    const owed = duePeriods(readCounts(), readSends(), { current: currentPeriod(), now: now(), force: true });
+    if (owed.length > 0) withdraw();
   };
 
   let running = false;
@@ -226,6 +251,8 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
     if (running) return 'busy';
     running = true;
     try {
+      // Withdraw first: counts the visitor's sharing took back are not "dropped unsent".
+      withdrawIfOff();
       pruneNow();
       if (!sharing() || degraded) return 'idle';
       return await lock(`tally:${registry.app}`, async (): Promise<FlushResult> => {
@@ -264,6 +291,7 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
           log.debug(`not recorded: ${name} is not a declared, unexpired page or feature`);
           return;
         }
+        withdrawIfOff();
         const at = now();
         writeCounts(record(readCounts(), { name, period: currentPeriod(), sharing: sharing(), event: { name, at, page: page() } }));
       } catch (error) {
@@ -272,12 +300,20 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
     },
     flush: () => run(false),
     flushNow: () => run(true),
-    stopSharing() {
-      const stopped = stopSharing(readCounts(), readSends());
-      writeCounts(stopped.counts);
-      writeSends(stopped.sends);
+    stopSharing: withdraw,
+    clear() {
+      // This page's own copy first: it is what a later storage failure would fall back to.
+      memory.clear();
+      if (degraded) return;
+      try {
+        options.storage.removeItem(keys.counts);
+        options.storage.removeItem(keys.sends);
+      } catch {
+        degraded = true;
+      }
     },
     view() {
+      withdrawIfOff();
       const counts = readCounts();
       const sends = readSends();
       const periods = knownPeriods(counts, sends).map((period): PeriodView => {
