@@ -1,6 +1,6 @@
 # Tally increment 1.3: the sharing choice, the clear control, and the panel as an export
 
-**Status:** Pass 1, a reduced Pass 2 (one independent reviewer) and Pass 3 done 2026-12-04; building. Parent:
+**Status:** built 2026-12-04; evidence `RUN-TALLY-03-SUMMARY.md`. Parent:
 `discovery/alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md` § M1, increment 1.3
 (rules R11, R14; defect 4 and the panel half of defect 9).
 
@@ -393,8 +393,38 @@ for the build to continue; the wording is listed for their eye after landing.
 
 ## Execution Log
 
-(filled as phases complete)
+### Phases 1–5 — built 2026-12-04 (evidence: `RUN-TALLY-03-SUMMARY.md`)
+
+**Changed from the plan while building:**
+- **A second behaviour fix in the core.** The withdraw test showed that a period past the
+  look-back was removed only when something in it was unsent; one fully sent or only local
+  stayed on the device for good. Fixed with its own test (increment 1.2's defect).
+- **Withdraw runs before pruning**, or counts the visitor's sharing took back were
+  reported as "dropped unsent".
+- **`Sharing` and `Panel` members are plain functions**, not methods, so
+  `sharing: sharing.on` is safe to write; the lint rule caught the first shape.
+- **`a.btn` did not meet the 44px floor** (a link is inline); found by the Settings entry's
+  test, fixed in `styles.css`.
+- **Clear on a page whose writes are failing** left an earlier page's data in storage;
+  found by mutation testing, fixed.
+- **The migration is its own module** (`src/tally-carry-choice.ts`) with unit tests, where
+  the plan put it inside `tally-app.ts`.
+
+**Not done as planned:**
+- The rewritten Metrics browser tests were not run against the old page first. The unit
+  suites under them were seen red; mutation testing covers the library half.
+- The panel was not mutation-tested (`panel.ts` is DOM building; its tests are behaviour
+  checks in jsdom and the browser).
+
+**Mutation testing** (`sharing.ts`, `tally.ts`): 358 mutants, 20 not killed on the first
+run. Eleven were real gaps in the new code and now have tests (one was the clear bug
+above). After: 356 mutants, 9 not killed. Eight are increment 1.2's, classed there
+(`tally.ts` 173, 188, 217, 279, 283). One is new and equivalent: `withdrawIfOff` calling
+`duePeriods` with `{}` — with no `force` and no `current`, no period is held back, the same
+as `force: true`.
 
 ## Next pass
 
-Executing in this session, phase by phase, on `claude/usage-measurement-panel`.
+Built. After landing: one visit to the published site in a clean browser profile, the
+count read on the host, and the roadmap log (discovery). Then increment 1.4 (kinds of
+counter) and the second half of M3 (the `publish` timer), per the parent plan.

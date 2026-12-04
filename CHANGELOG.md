@@ -11,6 +11,17 @@ Contexts: site · pds-walker · tally
 
 ## 2026-12
 
+- **site:** (2026-12-04) usage sharing is **on by default**, with no first-visit prompt.
+  It is off for a visitor who turned it off, and off by default for a browser that sends
+  Global Privacy Control. Settings has a "Usage data" entry; the Metrics page says which of
+  the three is in force, and has a clear control. A choice made with the earlier switch is
+  kept. Counts made before this change stay on the device.
+- **tally:** (2026-12-04) the library gains `createSharing` (the stored choice, the privacy
+  signal, the app's default, and which one is in force), `sharingSentence`, `tally.clear()`,
+  and `renderPanel` with `croft-pwa/tally/panel.css` (the whole disclosure as one element).
+  Behaviour changes: sharing that is off for any reason withdraws what was waiting, without
+  `stopSharing()` being called; a period more than 35 days old is removed even when nothing
+  in it was unsent. Contract § 5 says what clear removes.
 - **site · tally:** (2026-12-03) the published site sends usage reports to
   `https://tally.croft.ing/v1/report`, for visitors who have turned sharing on (it is still
   off by default). The Metrics page names the host and says a request is made. PR previews
