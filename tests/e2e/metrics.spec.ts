@@ -53,6 +53,19 @@ async function withPrivacySignal(page: Page): Promise<void> {
   });
 }
 
+/**
+ * A browser that exposes no timing entries, which records no timings (docs/TALLY-CONTRACT.md
+ * § 2). The common timings land a moment after a page loads, so with them a report's exact
+ * contents, and whether anything is waiting, would depend on that moment. These tests are
+ * about sharing and sending; the timings have their own (tally-kinds.spec.ts).
+ */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'PerformanceObserver', { configurable: true, value: undefined });
+    performance.getEntriesByType = () => [];
+  });
+});
+
 const stored = (page: Page): Promise<Record<string, string>> => page.evaluate(() => ({ ...localStorage }));
 
 async function nextReports(page: Page): Promise<Report[]> {
@@ -182,7 +195,7 @@ test('what was counted before sharing became the default stays on the device', a
   await expect(page.locator(part('last-attempt'))).toContainText('sent');
   await expect(page.locator(count('page_home'))).toContainText('not shared 3');
   await expect(page.locator(count('page_home'))).not.toContainText('sent');
-  expect(reports.map((r) => r.counts)).toEqual([{ page_metrics: 1 }]);
+  expect(reports.map((r) => r.counts)).toEqual([{ page_metrics: 1, active_day__europe: 1 }]);
 });
 
 for (const [oldValue, sentence] of [

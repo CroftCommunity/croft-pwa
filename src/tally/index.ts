@@ -17,6 +17,10 @@ export {
   checkShape,
 } from './contract.js';
 export type { Grain, TallyRegistry, Report, RefusalReason, Period, ShapeResult } from './contract.js';
+export { timingBucket, regionOf, moveFor } from './kinds.js';
+export type { TimingBucket, Region, Arrival, ArrivalType, MoveInput } from './kinds.js';
+export { browserArrival, watchPage, commonTimings } from './browser.js';
+export type { PageWindow, ArrivalOptions } from './browser.js';
 export { judgeReport } from './judge.js';
 export type { JudgeInput, Judgement, Total } from './judge.js';
 export { actionForStatus, consoleTransport, httpTransport } from './transport.js';
@@ -27,6 +31,7 @@ export type { Sharing, SharingOptions, SharingReason, SharingState } from './sha
 export { renderPanel } from './panel.js';
 export type { Panel, PanelClasses, PanelOptions } from './panel.js';
 export type {
-  Tally, TallyOptions, TallyView, PeriodView, NextReport, FlushResult, StoragePort, LockPort, Logger, Recordable, VisibilityTarget,
+  Tally, TallyOptions, TallyView, PeriodView, NextReport, FlushResult, StoragePort, LockPort, Logger, Recordable, PageName, TimingName,
+  VisibilityTarget,
 } from './tally.js';
 export type { Counts, LocalEvent, LastAttempt } from './ledger.js';

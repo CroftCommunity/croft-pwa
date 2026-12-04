@@ -203,6 +203,17 @@ export function renderPanel<R extends TallyRegistry>(options: PanelOptions<R>): 
       list.append(named(el('li', 'tally-mono', `${new Date(event.at).toISOString()} ${event.name} ${event.page}`), 'event'));
     }
     node.append(list);
+    if (view.previousPage !== null) {
+      node.append(
+        named(
+          note(
+            `The last page you opened in this tab was "${view.previousPage}". It is remembered in this tab ` +
+              'only, to count a move from one page to the next, and is never sent.',
+          ),
+          'previous-page',
+        ),
+      );
+    }
     return node;
   };
 

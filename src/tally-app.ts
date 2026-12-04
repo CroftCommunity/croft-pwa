@@ -2,7 +2,7 @@
 // (on unless the visitor chose otherwise or the browser sends the privacy signal), and where
 // reports go. That is fixed when the site is built (src/tally-destination.ts):
 // with no receiver set, a report is written to the console and nothing leaves the device.
-import { createSharing, createTally, type StoragePort } from 'croft-pwa/tally';
+import { commonTimings, createSharing, createTally, watchPage, type PageName, type StoragePort } from 'croft-pwa/tally';
 import { REGISTRY } from './tally-registry';
 import { carryOldChoice } from './tally-carry-choice';
 import { TALLY_ENDPOINT, destinationFor } from './tally-destination';
@@ -13,6 +13,13 @@ const storage: StoragePort = {
   getItem: (key) => localStorage.getItem(key),
   setItem: (key, value) => localStorage.setItem(key, value),
   removeItem: (key) => localStorage.removeItem(key),
+};
+// This tab's own storage: where the previous page is remembered, for counting a declared
+// move. It is gone when the tab closes and is never sent.
+const session: StoragePort = {
+  getItem: (key) => sessionStorage.getItem(key),
+  setItem: (key, value) => sessionStorage.setItem(key, value),
+  removeItem: (key) => sessionStorage.removeItem(key),
 };
 
 /**
@@ -44,6 +51,7 @@ export const destination = destinationFor(TALLY_ENDPOINT, (line, report) => cons
 export const tally = createTally({
   registry: REGISTRY,
   storage,
+  session,
   transport: destination.transport,
   sharing: sharing.on,
   page: () => location.pathname,
@@ -51,3 +59,17 @@ export const tally = createTally({
 
 /** Resolves when this page's first send attempt has finished. */
 export const firstFlush = tally.start(document);
+
+/**
+ * This site's pages all sit in one directory, on an origin shared with other project sites:
+ * only a visit from inside that directory is a move within croft-pwa.
+ */
+const SCOPE = new URL('.', location.href).href;
+
+/** Count this page view, and the move to it from the page before when that pair is declared. */
+export function pageView(name: PageName<typeof REGISTRY>): void {
+  watchPage(tally, name, window, { scope: SCOPE });
+}
+
+// The common timings the registry declares: load, first contentful paint, largest contentful paint.
+commonTimings(tally, window);

@@ -19,6 +19,7 @@ import {
   type LocalEvent,
   type SendsLedger,
 } from './ledger.js';
+import { moveFor, regionOf, timingBucket, type Arrival } from './kinds.js';
 import type { Outcome, Transport } from './transport.js';
 
 /** The part of `localStorage` the library uses. */
@@ -42,10 +43,16 @@ export interface Logger {
  * `as const` gets this checked by the compiler; one loaded as data (types not literal) accepts
  * any string and is checked when it runs.
  */
-export type Recordable<R extends TallyRegistry> = {
+export type Recordable<R extends TallyRegistry> = NamesOfType<R, 'page' | 'feature'>;
+/** Names an app may pass to `arrive`: its declared pages. */
+export type PageName<R extends TallyRegistry> = NamesOfType<R, 'page'>;
+/** Names an app may pass to `time` and `timer`: its declared timings. */
+export type TimingName<R extends TallyRegistry> = NamesOfType<R, 'timing'>;
+
+type NamesOfType<R extends TallyRegistry, T extends string> = {
   [K in keyof R['metrics']]: string extends R['metrics'][K]['type']
     ? K
-    : R['metrics'][K]['type'] extends 'page' | 'feature'
+    : R['metrics'][K]['type'] extends T
       ? K
       : never;
 }[keyof R['metrics']] &
@@ -63,6 +70,15 @@ export interface TallyOptions<R extends TallyRegistry> {
   readonly log?: Logger;
   /** A label for the local event list; never sent. */
   readonly page?: () => string;
+  /**
+   * Per-tab storage (`sessionStorage`) for the previous page, which declared moves need.
+   * Without it pages are counted and moves are not.
+   */
+  readonly session?: StoragePort;
+  /** The browser's time zone, for the region counter. Default: what `Intl` reports. */
+  readonly timeZone?: () => string;
+  /** A clock that only moves forward, in milliseconds, for `timer`. Default: `performance.now`. */
+  readonly elapsed?: () => number;
 }
 
 export interface PeriodView {
@@ -90,6 +106,8 @@ export interface TallyView {
   readonly lastSentAt: number | null;
   readonly lost: number;
   readonly events: readonly LocalEvent[];
+  /** The last page of this app shown in this tab, as a page id. Kept on the device; never sent. */
+  readonly previousPage: string | null;
 }
 
 export type FlushResult = 'done' | 'busy' | 'idle';
@@ -97,6 +115,16 @@ export type FlushResult = 'done' | 'busy' | 'idle';
 export interface Tally<R extends TallyRegistry = TallyRegistry> {
   /** Count one use of a declared page or feature. Never throws into the page. */
   record(name: Recordable<R>): void;
+  /**
+   * Count one page view, and the move from the page shown before it when the app declares
+   * that pair. `arrival` says how the page was reached (`browserArrival`); without it no
+   * move is counted.
+   */
+  arrive(name: PageName<R>, arrival?: Arrival): void;
+  /** Count one duration, in milliseconds, of a declared timing. The library picks the bucket. */
+  time(name: TimingName<R>, ms: number): void;
+  /** Start measuring a declared timing; call the returned function once when it ends. */
+  timer(name: TimingName<R>): () => void;
   /** Send what is due, if sharing is on. */
   flush(): Promise<FlushResult>;
   /** The user's own button: as `flush`, without the five-minute wait. */
@@ -152,7 +180,14 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
   const lock = options.lock ?? webLock;
   const log = options.log ?? consoleLogger;
   const page = options.page ?? (() => '');
-  const keys = { counts: `tally:${registry.app}:counts`, sends: `tally:${registry.app}:sends` };
+  const elapsed = options.elapsed ?? (() => globalThis.performance.now());
+  const timeZone = options.timeZone ?? (() => new Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const keys = {
+    counts: `tally:${registry.app}:counts`,
+    sends: `tally:${registry.app}:sends`,
+    day: `tally:${registry.app}:day`,
+    previous: `tally:${registry.app}:previous`,
+  };
 
   // When storage refuses, this page keeps counting in memory for display and sends nothing:
   // a report that is not on disk could be sent again by the next page.
@@ -270,9 +305,62 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
     }
   };
 
-  const recordable = (name: string): boolean => {
-    const meta = registry.metrics[name];
-    return meta !== undefined && (meta.type === 'page' || meta.type === 'feature') && meta.expires >= today();
+  /** Declared in the registry as one of these kinds, and not yet expired. */
+  const declared = (name: string, types: readonly string[]): boolean => {
+    const meta = Object.hasOwn(registry.metrics, name) ? registry.metrics[name] : undefined;
+    return meta !== undefined && types.includes(meta.type) && meta.expires >= today();
+  };
+
+  const count = (name: string): void => {
+    withdrawIfOff();
+    writeCounts(record(readCounts(), { name, period: currentPeriod(), sharing: sharing(), event: { name, at: now(), page: page() } }));
+  };
+
+  const region = (): string => {
+    try {
+      return regionOf(timeZone());
+    } catch {
+      return 'other';
+    }
+  };
+  /** After any count: the first of a UTC day also counts the region, if the app declares one. */
+  const countDay = (): void => {
+    const name = Object.keys(registry.metrics).find((n) => declared(n, ['region']));
+    if (name === undefined || read(keys.day) === today()) return;
+    write(keys.day, today());
+    count(`${name}__${region()}`);
+  };
+
+  // The previous page lives in the tab's own storage. When that is missing or blocked,
+  // pages are still counted and moves are not.
+  const readPrevious = (): string | null => {
+    try {
+      return options.session?.getItem(keys.previous) ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const writePrevious = (id: string): void => {
+    try {
+      options.session?.setItem(keys.previous, id);
+    } catch {
+      /* no moves on this page */
+    }
+  };
+
+  const PAGE_PREFIX = 'page_';
+  const time = (name: string, ms: number): void => {
+    try {
+      const bucket = timingBucket(ms);
+      if (bucket === null || !declared(name, ['timing'])) {
+        log.debug(`not recorded: ${name} is not a declared, unexpired timing, or ${ms} is not a duration`);
+        return;
+      }
+      count(`${name}__${bucket}`);
+      countDay();
+    } catch (error) {
+      log.warn('time failed', error);
+    }
   };
 
   const nextReports = (counts: CountsLedger, sends: SendsLedger): NextReport[] =>
@@ -287,16 +375,41 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
   return {
     record(name) {
       try {
-        if (!recordable(name)) {
+        if (!declared(name, ['page', 'feature'])) {
           log.debug(`not recorded: ${name} is not a declared, unexpired page or feature`);
           return;
         }
-        withdrawIfOff();
-        const at = now();
-        writeCounts(record(readCounts(), { name, period: currentPeriod(), sharing: sharing(), event: { name, at, page: page() } }));
+        count(name);
+        countDay();
       } catch (error) {
         log.warn('record failed', error);
       }
+    },
+    arrive(name, arrival = { type: 'navigate', fromSameSite: false }) {
+      try {
+        if (!declared(name, ['page']) || !name.startsWith(PAGE_PREFIX)) {
+          log.debug(`not recorded: ${name} is not a declared, unexpired page`);
+          return;
+        }
+        count(name);
+        const current = name.slice(PAGE_PREFIX.length);
+        const move = moveFor({ previous: readPrevious(), current, ...arrival });
+        writePrevious(current);
+        if (move !== null && declared(move, ['move'])) count(move);
+        countDay();
+      } catch (error) {
+        log.warn('arrive failed', error);
+      }
+    },
+    time,
+    timer(name) {
+      const from = elapsed();
+      let stopped = false;
+      return () => {
+        if (stopped) return;
+        stopped = true;
+        time(name, elapsed() - from);
+      };
     },
     flush: () => run(false),
     flushNow: () => run(true),
@@ -308,8 +421,14 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
       try {
         options.storage.removeItem(keys.counts);
         options.storage.removeItem(keys.sends);
+        options.storage.removeItem(keys.day);
       } catch {
         degraded = true;
+      }
+      try {
+        options.session?.removeItem(keys.previous);
+      } catch {
+        /* nothing was remembered there */
       }
     },
     view() {
@@ -340,6 +459,7 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
         lastSentAt: sends.lastSentAt,
         lost: sends.lost,
         events: counts.events,
+        previousPage: readPrevious(),
       };
     },
     start(target) {

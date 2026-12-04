@@ -26,7 +26,15 @@ const registryOf = (app: string): TallyRegistry => {
   if (found === undefined) throw new Error(`the fixtures hold no registry for ${app}`);
   return found;
 };
-const example = registryOf('example');
+/**
+ * These tests are about counting and sending. The once-a-day region counter would add a
+ * name to every first report; it has its own tests (tally-kinds-core.test.ts).
+ */
+const withoutRegion = (registry: TallyRegistry): TallyRegistry => ({
+  ...registry,
+  metrics: Object.fromEntries(Object.entries(registry.metrics).filter(([, meta]) => meta.type !== 'region')),
+});
+const example = withoutRegion(registryOf('example'));
 const ENDPOINT = 'https://tally.test/v1/report';
 const MIN = 60_000;
 const DAY = 86_400_000;
@@ -432,7 +440,7 @@ describe('time', () => {
 
   it('counts under the week or month when that is the app\'s grain', async () => {
     for (const [app, period] of [['exweek', '2026-W48'], ['exmonth', '2026-11']] as const) {
-      const w = world(registryOf(app));
+      const w = world(withoutRegion(registryOf(app)));
       const t = w.tab();
       t.record('page_home');
       await t.flush();

@@ -27,6 +27,9 @@ export default defineConfig({
     // block it by default for the mock-driven hermetic specs. The pwa spec
     // re-enables it (test.use) to exercise the SW itself.
     serviceWorkers: 'block',
+    // The once-a-day region counter reads the browser's time zone (docs/TALLY-CONTRACT.md
+    // § 2): pin it, so a report's contents do not depend on where the suite runs.
+    timezoneId: 'Europe/Lisbon',
   },
   projects: [
     {

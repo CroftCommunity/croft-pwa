@@ -7,11 +7,11 @@
 import { mountShell } from '../nav';
 import { registerServiceWorker } from '../sw-register';
 import { log } from '../log';
-import { tally } from '../tally-app';
+import { pageView } from '../tally-app';
 import { detectBridge, fetchVia, windowTransport, type BridgeTransport } from '../reader/bridge';
 import { parseFeed, type FeedItem } from '../reader/feed-parse';
 
-tally.record('page_reader');
+pageView('page_reader');
 
 // Default sources — the CORS-blocked ecosystem feeds verified in the plan's D1.
 // Ordinary websites, not atproto records (those the AppView already serves

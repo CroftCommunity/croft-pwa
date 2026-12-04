@@ -9,7 +9,28 @@ describe("croft-pwa's tally registry", () => {
   it('declares the thirteen pages and the theme switch', () => {
     expect(entries.filter(([, m]) => m.type === 'page')).toHaveLength(13);
     expect(entries.filter(([, m]) => m.type === 'feature').map(([n]) => n)).toEqual(['feature_theme_toggle']);
-    expect(entries).toHaveLength(14);
+    expect(entries).toHaveLength(20);
+  });
+
+  it('turns on the three common timings and the region counter under the contract\'s names', () => {
+    expect(entries.filter(([, m]) => m.type === 'timing').map(([n]) => n)).toEqual(['time_load', 'time_fcp', 'time_lcp']);
+    expect(entries.filter(([, m]) => m.type === 'region').map(([n]) => n)).toEqual(['active_day']);
+  });
+
+  it('declares two moves, each between two pages it counts', () => {
+    const moves = entries.filter(([, m]) => m.type === 'move').map(([n]) => n);
+    expect(moves).toEqual(['nav_home__to__guide', 'nav_home__to__standards']);
+    const pages = new Set(entries.filter(([, m]) => m.type === 'page').map(([n]) => n));
+    for (const move of moves) {
+      const [, from, to] = /^nav_(.+)__to__(.+)$/.exec(move) ?? [];
+      expect(pages.has(`page_${from}`), move).toBe(true);
+      expect(pages.has(`page_${to}`), move).toBe(true);
+    }
+  });
+
+  it('expands to 43 names on the wire', () => {
+    // 13 pages + 1 feature + 2 moves + 3 timings x 7 buckets + 6 regions
+    expect(expandRegistry(REGISTRY).size).toBe(43);
   });
 
   it('gives every counter a plain-language line and a real day it stops', () => {

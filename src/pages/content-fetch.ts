@@ -1,8 +1,8 @@
 import { mountChapter } from './chapter';
 import { CONTENT_FETCH } from './standards-content';
-import { tally } from '../tally-app';
+import { pageView } from '../tally-app';
 
-tally.record('page_content_fetch');
+pageView('page_content_fetch');
 mountChapter('content-fetch', {
   title: 'Content fetch',
   lede:
