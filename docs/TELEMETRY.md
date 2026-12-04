@@ -48,6 +48,16 @@ already has it does not add it twice.
 - **The panel** (`renderPanel`, with `croft-pwa/tally/panel.css`): the whole disclosure as
   one element an app mounts. croft-pwa's Metrics page is that element; Settings has a "Usage
   data" entry that says the same sentence and links to it.
+- **Timings** (`tally.time`, `tally.timer`, `commonTimings`): a duration is counted in one of
+  seven fixed ranges, never as the number itself. An app turns on the three common ones
+  (load, first contentful paint, largest contentful paint) by declaring them.
+- **Region**: the first count of a UTC day also counts one of six broad regions, read from
+  the browser's time zone through a closed table (`regionOf`). Nothing comes from the
+  connection.
+- **Moves** (`tally.arrive`, `watchPage`): for a pair of pages the app declares, going from
+  one to the other is counted. The previous page is remembered in the tab's own storage,
+  shown on the panel, and never sent. The rules for a reload, a back step and a return from
+  another site are in the contract, § 2.
 - **Local only**: the last 50 events with their order and times, shown on the Metrics page.
   There is no device or session identifier anywhere.
 
@@ -85,6 +95,12 @@ the totals with the `tally show` line the script prints. It leaves `dist/` as th
 build; `npm run build` puts the default back.
 
 ## Known limits
+
+- Two tabs opened in the same instant on a new day can each count the region.
+- The gate runs Chrome only. Largest contentful paint is proved against a fake browser, not
+  a real one: a real page would have to be hidden or wait ten seconds.
+- A page restored from the back/forward cache now counts as a page view. Before 2026-12-04
+  it was not counted at all.
 
 - Two tabs recording in the same instant can lose one count (never double one).
 - Clear, in the same instant as another tab is recording, can bring the cleared counts back

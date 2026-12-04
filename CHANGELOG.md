@@ -11,6 +11,18 @@ Contexts: site · pds-walker · tally
 
 ## 2026-12
 
+- **site:** (2026-12-04) the site counts three more kinds of thing, each listed on the
+  Metrics page: how long a page took to load and to paint (as one of seven broad ranges),
+  that the site was used on a day with one of six broad regions taken from the device's
+  time zone, and two page-to-page moves (home to the guide, home to the standards). The
+  receiver's copy of the registry is updated first (croft-stack).
+- **tally:** (2026-12-04) the library gains `tally.time(name, ms)`, `tally.timer(name)`,
+  `tally.arrive(page, arrival)`, the pure rules `timingBucket`, `regionOf` and `moveFor`,
+  and the browser helpers `browserArrival`, `watchPage` and `commonTimings`. New options:
+  `session` (the tab's storage, for moves), `timeZone`, `elapsed`. `view()` gains
+  `previousPage`. Behaviour change for an app that declares a `region` metric: the first
+  count of a UTC day adds `active_day__<region>` with no call. Contract § 2 states when a
+  move counts.
 - **site:** (2026-12-04) usage sharing is **on by default**, with no first-visit prompt.
   It is off for a visitor who turned it off, and off by default for a browser that sends
   Global Privacy Control. Settings has a "Usage data" entry; the Metrics page says which of

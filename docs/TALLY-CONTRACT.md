@@ -96,7 +96,9 @@ be a new contract version.
 `time_load` (navigation `loadEventEnd`), `time_fcp` (first contentful paint), `time_lcp`
 (largest contentful paint, final value when the page is first hidden or 10 s after load,
 whichever is first). `first-paint` is Chromium-only and is not used. A browser that does not
-expose an entry records nothing for it.
+expose an entry records nothing for it. A page that starts in the background records none of
+the three: its paint waits for the visitor to bring the tab forward, not for the app. A value
+that is not a duration (negative, infinite, not a number) is not counted in any bucket.
 
 **Regions:** `africa`, `americas`, `asia`, `europe`, `pacific`, `other`. The client takes
 `Intl.DateTimeFormat().resolvedOptions().timeZone`, and if it has the form `<word>/<rest>`
@@ -114,7 +116,24 @@ looks `<word>` up in this closed table; anything else is `other`:
 *Why a table:* D5/D7 measured ten first words across 418 zones; `Arctic` is one town;
 Chromium reports `+00:00` for a `GMT` setting and both engines report a bare `UTC`.
 `active_day__<region>` goes up by one the first time the app is used on a UTC day, and not
-again that day.
+again that day. "Used" is the first count of any kind. The day is kept on the device with
+the counts and removed by clear (§ 5).
+
+**When a move counts.** The client remembers, in the tab's own storage, the last page of the
+app shown in that tab; it is shown to the user and never sent. Arriving at a page counts
+`nav_<previous>__to__<this>` when that name is declared, with these rules:
+
+| Arrival | Counts |
+|---|---|
+| A reload | nothing |
+| The page already remembered (a return from another site looks like this) | nothing |
+| A fresh navigation that did not come from one of the app's own pages | nothing |
+| A fresh navigation from one of the app's own pages | the move |
+| A back or forward step, whether the page is loaded again or restored | the move |
+
+A page restored from the back/forward cache runs no script; the client counts the page view
+and the move when it is shown. An app on an origin it shares with other sites tells the
+client which directory is its own, so a visit from a neighbour is not a move.
 
 ## 3. The registry an app publishes
 
