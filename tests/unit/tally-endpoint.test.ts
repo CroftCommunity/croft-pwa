@@ -1,8 +1,8 @@
 // The build setting that says where reports go (TALLY_ENDPOINT), and what the page does
 // with it. Unset means the console and nothing leaves the device; that stays the default.
+// Both halves are the library's, so every app reads and acts on the setting the same way.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readTallyEndpoint } from '../../tools/tally-endpoint.mjs';
-import { destinationFor } from '../../src/tally-destination';
+import { destinationFor, readTallyEndpoint } from 'croft-pwa/tally';
 
 describe('the TALLY_ENDPOINT build setting', () => {
   it('is no receiver when unset or empty', () => {
@@ -31,6 +31,13 @@ describe('the TALLY_ENDPOINT build setting', () => {
     ['https://tally.example/v1/report?x=1', /query/],
     ['https://tally.example/v1/report#x', /query/],
     ['https://user:pw@tally.example/v1/report', /credentials/],
+    ['https://user@tally.example/v1/report', /credentials/],
+    ['https://:pw@tally.example/v1/report', /credentials/],
+    ['https://tally.example/v1/report?', /query/],
+    ['https://tally.example/v1/report#', /query/],
+    ['ftp://localhost/v1/report', /https/],
+    ['ws://127.0.0.1:8787/v1/report', /https/],
+    ['http://localhost.example/v1/report', /https/],
   ])('refuses %s', (value, why) => {
     expect(() => readTallyEndpoint(value)).toThrow(why);
   });

@@ -41,6 +41,12 @@ export interface ArrivalOptions {
    * from a neighbour is not taken for a move inside the app.
    */
   readonly scope?: string;
+  /**
+   * Addresses inside the scope that belong to another build of the app, such as the
+   * directory PR previews are served from. A visit from under one of them is not a move
+   * inside this build: the two keep separate counts (`storageName`).
+   */
+  readonly except?: readonly string[];
 }
 
 const ARRIVAL_TYPES: readonly string[] = ['navigate', 'reload', 'back_forward', 'prerender'];
@@ -57,9 +63,10 @@ const navigationEntry = (win: PageWindow): TimingEntry | undefined => {
 export function browserArrival(win: PageWindow, options: ArrivalOptions = {}): Arrival {
   const type = navigationEntry(win)?.type;
   const scope = options.scope ?? `${win.location.origin}/`;
+  const referrer = win.document.referrer;
   return {
     type: type !== undefined && ARRIVAL_TYPES.includes(type) ? (type as ArrivalType) : 'navigate',
-    fromSameSite: win.document.referrer.startsWith(scope),
+    fromSameSite: referrer.startsWith(scope) && !(options.except ?? []).some((other) => referrer.startsWith(other)),
   };
 }
 

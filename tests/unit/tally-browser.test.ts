@@ -178,6 +178,25 @@ describe('browserArrival', () => {
   ])('with a scope of the app\'s own directory, a referrer of %s is from this app: %s', (referrer, expected) => {
     expect(browserArrival(fakeWindow({ referrer }), { scope: 'https://site.test/app/' }).fromSameSite).toBe(expected);
   });
+
+  it.each([
+    ['https://site.test/app/index.html', true],
+    ['https://site.test/app/pr-preview/pr-7/index.html', false],
+    ['https://site.test/app/pr-preview/', false],
+    ['https://site.test/app/pr-preview', true],
+    ['https://site.test/app/pr-previews/index.html', true],
+    ['https://site.test/app/other/index.html', false],
+    ['https://site.test/app/other-page.html', true],
+    ['https://site.test/', false],
+  ])('a referrer of %s, inside the scope but under an address given as another build, is from this app: %s', (referrer, expected) => {
+    const options = { scope: 'https://site.test/app/', except: ['https://site.test/app/pr-preview/', 'https://site.test/app/other/'] };
+    expect(browserArrival(fakeWindow({ referrer }), options).fromSameSite).toBe(expected);
+  });
+
+  it('an empty list of other builds changes nothing', () => {
+    const win = fakeWindow({ referrer: 'https://site.test/app/pr-preview/pr-7/' });
+    expect(browserArrival(win, { scope: 'https://site.test/app/', except: [] }).fromSameSite).toBe(true);
+  });
 });
 
 describe('watchPage', () => {

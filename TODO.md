@@ -130,19 +130,14 @@ install a subfolder). Until this lands, audit check 47e NOTEs the repo every run
       § Register of copies. Once the package exists they become the canonical home and
       bluebird + fun consume them; flip the register rows in the same landing.
 
-## 4. A PR preview shares the published site's stored usage counts
+## 4. The site does not serve its own `tally-registry.json`
 
-Found by the review of tally increment 1.4 (2026-12-04), present since the site began
-sending (2026-12-03). A preview is served at
-`https://croftcommunity.github.io/croft-pwa/pr-preview/pr-<N>/`, the same origin as the
-published site, and the library's storage keys are named for the app only
-(`tally:croft-pwa:counts`). So a visit to a preview is counted into the same stored
-counts, and the published site's next report sends it. A preview sends nothing itself
-(its build has no receiver). Who is affected: someone who opens a preview and the
-published site in the same browser, which today is the owner and reviewers.
+`docs/TALLY-CONTRACT.md` § 3 says each app serves its registry at its own origin, as the
+public statement of what it counts. This site does not: the registry exists only as
+`src/tally-registry.ts` and as the receiver's copy in croft-stack. Found 2026-12-04 while
+planning arecipe's install (arecipe `plans/2026-12-04-plan-usage-counts.md`, V14), which
+does publish its own. The fix is one build step (write the module's JSON to `dist/`) and a
+test that the file equals the module.
 
-**Shape of the fix:** a build with no receiver set keeps its counts under a different
-name (a storage prefix option on `createTally`, set from `tools/tally-endpoint.mjs`), so
-a preview's counts and choices never meet the published site's. Test: two builds served
-side by side on one origin, a visit to each, and the published build's report carries
-only its own.
+(The earlier § 4, "a PR preview shares the published site's stored usage counts", is closed:
+a build with no receiver keeps its own storage name. `CHANGELOG.md`, 2026-12-04.)

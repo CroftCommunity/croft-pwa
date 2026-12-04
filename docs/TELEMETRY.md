@@ -74,7 +74,8 @@ build and every PR preview have no receiver set: they use the console transport,
 written to the console with the `[tally]` tag, and nothing leaves the device.
 
 Where a build sends is fixed when it is built, by the `TALLY_ENDPOINT` environment variable
-(`tools/tally-endpoint.mjs` reads and checks it; `src/tally-destination.ts` acts on it).
+(the library's `readTallyEndpoint` reads and checks it and its `destinationFor` acts on it,
+so every app that installs `croft-pwa/tally` treats the setting the same way).
 Unset, which is the gate's build and every PR preview, means the console. The Pages deploy
 job in `.github/workflows/ci.yml` sets it. Set, it must
 be an `https://…/v1/report` address (plain `http` only for `localhost` or `127.0.0.1`), or
@@ -113,9 +114,19 @@ build; `npm run build` puts the default back.
 - A reply lost just before the receiver restarts is added twice on retry: the receiver keeps
   tickets in memory only (contract § 6).
 - The HTTP transport is proved in the gate against a fake receiver built on the contract's
-  own cases. No gated test builds with `TALLY_ENDPOINT` set, so the build the gate tests is
-  not byte for byte the build that is published: the published one differs by the endpoint
-  constant and one `connect-src` origin. That wiring is checked by hand after a deploy.
+  own cases. The gate also makes one build with `TALLY_ENDPOINT` set
+  (`npm run build:receiver`, to `dist-receiver/`) and serves it at the root of an origin
+  with the default build under `/pr-preview/pr-1/`, as a preview sits inside the published
+  site (`tests/e2e/two-builds.spec.ts`). That suite alone runs a build shaped like the
+  published one; its receiver is a stand-in that accepts everything, and the address it
+  is built with is not the real one. The real address is still checked by hand after a
+  deploy.
+- A build with no receiver (every PR preview and local build) keeps what it stores under
+  `tally:croft-pwa:no-receiver:…`, apart from the published site's `tally:croft-pwa:…`,
+  and a visit that arrives from under `pr-preview/` is not counted as a move on the
+  published site. A tab that goes from the published site to a preview and back keeps the
+  published site's remembered page from before; the next link inside the site is judged
+  against it.
 - The receiver knows this app's counters from a copy of `src/tally-registry.ts` in
   croft-stack (`tally/deploy/registries/croft-pwa.json`). A counter added here is dropped by
   the receiver until that copy is updated and deployed, so update it first.

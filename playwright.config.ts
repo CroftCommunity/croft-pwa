@@ -13,6 +13,9 @@ const PORT = 4173;
 // standard is guarded (see tests/e2e/subpath.spec.ts).
 const SUBPATH_PORT = 4174;
 const SUBPATH_BASE = '/pr-preview/pr-1';
+// One origin, two builds: the receiver-addressed build at the root (as the published site)
+// and the default, no-receiver build under the preview path (`npm run build:receiver`).
+const TWO_BUILDS_PORT = 4175;
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -34,9 +37,19 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: /subpath\.spec\.ts/,
+      testIgnore: /(subpath|two-builds)\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
+        ...(executablePath ? { launchOptions: { executablePath } } : {}),
+      },
+    },
+    {
+      // A receiver build and a no-receiver build served from one origin.
+      name: 'two-builds',
+      testMatch: /two-builds\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: `http://localhost:${TWO_BUILDS_PORT}`,
         ...(executablePath ? { launchOptions: { executablePath } } : {}),
       },
     },
@@ -52,6 +65,12 @@ export default defineConfig({
     },
   ],
   webServer: [
+    {
+      command: `MOUNT=${SUBPATH_BASE}=dist node tools/serve.mjs dist-receiver ${TWO_BUILDS_PORT}`,
+      url: `http://localhost:${TWO_BUILDS_PORT}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000,
+    },
     {
       command: `node tools/serve.mjs dist ${PORT}`,
       url: `http://localhost:${PORT}`,

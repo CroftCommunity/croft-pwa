@@ -1,12 +1,9 @@
-// Where this build sends reports. The address is fixed at build time (TALLY_ENDPOINT, read
-// and checked by tools/tally-endpoint.mjs); with none, a report is written to the console
-// and nothing leaves the device. The label is what the Metrics page tells the reader.
-import { consoleTransport, httpTransport, type Report, type Transport } from 'croft-pwa/tally';
-
-declare const __TALLY_ENDPOINT__: string;
-
-/** The receiver's report address this build was made with, or '' for none. */
-export const TALLY_ENDPOINT: string = typeof __TALLY_ENDPOINT__ === 'string' ? __TALLY_ENDPOINT__ : '';
+// Where a build's reports go, and the words an app's usage page uses to say so. With no
+// receiver address a report is written by the app's own writer (its console) and nothing
+// leaves the device. What the page says must be true of the build it is in, so the label
+// and the note come from the same value the transport does.
+import { consoleTransport, httpTransport, type Transport } from './transport.js';
+import type { Report } from './contract.js';
 
 export const NO_RECEIVER_LABEL = 'the console: no receiver is configured';
 
@@ -18,6 +15,10 @@ export interface Destination {
   readonly requestNote: string;
 }
 
+/**
+ * @param endpoint The receiver's report address (as `readTallyEndpoint` returns it), or '' for none.
+ * @param write Where a report is written when there is no receiver.
+ */
 export function destinationFor(endpoint: string, write: (line: string, report: Report) => void): Destination {
   if (endpoint === '') {
     return { transport: consoleTransport(write), label: NO_RECEIVER_LABEL, requestNote: 'Here no request is made at all.' };

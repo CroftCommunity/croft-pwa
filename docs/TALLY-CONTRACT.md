@@ -268,7 +268,11 @@ by orders of magnitude, a spike in reports from nowhere) and removed with `forge
 - **The sharing choice** is stored as `on` or `off` under `tally:<app>:sharing`; the
   counts and sends under `tally:<app>:counts` and `tally:<app>:sends`; the day the region
   was last counted under `tally:<app>:day`; and, in the tab's own storage, the remembered
-  page under `tally:<app>:previous`.
+  page under `tally:<app>:previous`. A build given a **storage name** keeps all five, and
+  its lock, under `tally:<app>:<name>:…` instead (1 to 32 lower-case letters, digits or
+  hyphens). It is for a second build of an app on the same origin, such as a PR preview
+  beside the published site: the two never read each other's counts, choice or remembered
+  page. A build with a receiver address should have no name, so its keys never change.
 - **Privacy signal:** `navigator.globalPrivacyControl === true` sets the default to off when
   the user has made no choice. D7: the property is absent in Chromium 149 and present in
   WebKit 26.5 and Firefox 151, so tests set it explicitly.

@@ -19,6 +19,7 @@ import {
   type LocalEvent,
   type SendsLedger,
 } from './ledger.js';
+import { storagePrefix } from './keys.js';
 import { moveFor, regionOf, timingBucket, type Arrival } from './kinds.js';
 import type { Outcome, Transport } from './transport.js';
 
@@ -70,6 +71,12 @@ export interface TallyOptions<R extends TallyRegistry> {
   readonly log?: Logger;
   /** A label for the local event list; never sent. */
   readonly page?: () => string;
+  /**
+   * Keeps this build's stored counts, remembered page and lock apart from another build of
+   * the same app on the same origin (`storagePrefix`). Give `createSharing` the same name.
+   * Default: none, the keys every earlier version used.
+   */
+  readonly storageName?: string;
   /**
    * Per-tab storage (`sessionStorage`) for the previous page, which declared moves need.
    * Without it pages are counted and moves are not.
@@ -182,11 +189,12 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
   const page = options.page ?? (() => '');
   const elapsed = options.elapsed ?? (() => globalThis.performance.now());
   const timeZone = options.timeZone ?? (() => new Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const prefix = storagePrefix(registry.app, options.storageName);
   const keys = {
-    counts: `tally:${registry.app}:counts`,
-    sends: `tally:${registry.app}:sends`,
-    day: `tally:${registry.app}:day`,
-    previous: `tally:${registry.app}:previous`,
+    counts: `${prefix}:counts`,
+    sends: `${prefix}:sends`,
+    day: `${prefix}:day`,
+    previous: `${prefix}:previous`,
   };
 
   // When storage refuses, this page keeps counting in memory for display and sends nothing:
@@ -290,7 +298,7 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
       withdrawIfOff();
       pruneNow();
       if (!sharing() || degraded) return 'idle';
-      return await lock(`tally:${registry.app}`, async (): Promise<FlushResult> => {
+      return await lock(prefix, async (): Promise<FlushResult> => {
         const due = duePeriods(readCounts(), readSends(), { current: currentPeriod(), now: now(), force }).filter(started);
         for (const period of due) {
           if (!(await sendPeriod(period))) break;
