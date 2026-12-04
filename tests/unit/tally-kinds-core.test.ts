@@ -316,6 +316,18 @@ describe('the region counter', () => {
     expect(r.sent.map((report) => report.counts)).toEqual([{ page_home: 2, active_day__europe: 1 }]);
   });
 
+  it('is counted on the device once each day while sharing stays off', () => {
+    const r = rig();
+    r.on = false;
+    kinds(r).record('page_home');
+    kinds(r).record('page_home');
+    r.clock += DAY;
+    kinds(r).record('page_home');
+    kinds(r).record('page_home');
+    const local = kinds(r).view().periods.map((p) => p.local.active_day__europe);
+    expect(local).toEqual([1, 1]);
+  });
+
   it('is counted afresh after clear', () => {
     const r = rig();
     kinds(r).record('page_home');
@@ -404,6 +416,17 @@ describe('arriving at a page', () => {
     expect(waiting(r).nav_home__to__agent_method).toBeUndefined();
     expect(waiting(r).nav_home__to__guide).toBeUndefined();
     expect(waiting(r)).toMatchObject({ page_agent_method: 1, page_guide: 1 });
+  });
+
+  it('counts no move when the tab\'s storage refuses the write outright', () => {
+    const r = rig();
+    kinds(r).arrive('page_home', LINK);
+    r.session.setItem = () => {
+      throw new Error('quota');
+    };
+    kinds(r).arrive('page_guide', LINK);
+    expect(waiting(r).nav_home__to__guide).toBeUndefined();
+    expect(waiting(r).page_guide).toBe(1);
   });
 
   it('holds watchPage to the app\'s declared pages', () => {
