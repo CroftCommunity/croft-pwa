@@ -27,7 +27,8 @@ export function readTallyEndpoint(value: string | undefined): TallyEndpoint {
     throw new Error(`TALLY_ENDPOINT must be https (plain http only for localhost or 127.0.0.1): ${value}`);
   }
   if (url.username !== '' || url.password !== '') throw new Error('TALLY_ENDPOINT must not carry credentials');
-  if (url.search !== '' || url.hash !== '' || value.includes('?') || value.includes('#')) {
+  // The text, not the parsed parts: a bare `?` or `#` parses to an empty query or fragment.
+  if (value.includes('?') || value.includes('#')) {
     throw new Error(`TALLY_ENDPOINT must not carry a query or fragment: ${value}`);
   }
   if (url.pathname !== '/v1/report') throw new Error(`TALLY_ENDPOINT must end in /v1/report: ${value}`);
