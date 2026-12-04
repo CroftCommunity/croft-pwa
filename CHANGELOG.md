@@ -11,6 +11,15 @@ Contexts: site · pds-walker · tally
 
 ## 2026-12
 
+- **site:** (2026-12-04) a PR preview and a local build keep their usage counts, sharing
+  choice and remembered page apart from the published site's. Before, a visit to a preview
+  was counted into the same stored counts and sent by the published site's next report.
+  The published site's own stored keys are unchanged.
+- **tally:** (2026-12-04) `createTally` and `createSharing` take `storageName`: with it,
+  every stored key and the lock sit under `tally:<app>:<name>`; without it, exactly as
+  before. `storagePrefix(app, name)` is exported. `browserArrival` and `watchPage` take
+  `except`, addresses inside the scope that belong to another build, so a visit from one is
+  not a move. Contract § 5.
 - **tally:** (2026-12-04) the library now exports `readTallyEndpoint` (the build-time check
   of the `TALLY_ENDPOINT` setting) and `destinationFor` (console or receiver, with the words
   a usage page shows). Both were this site's own code; an app that installs the library no

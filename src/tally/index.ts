@@ -30,6 +30,7 @@ export type { Destination } from './destination.js';
 export { readTallyEndpoint } from './endpoint.js';
 export type { TallyEndpoint } from './endpoint.js';
 export { createTally, webLock, randomTicket } from './tally.js';
+export { storagePrefix } from './keys.js';
 export { createSharing, sharingSentence, browserPrivacySignal } from './sharing.js';
 export type { Sharing, SharingOptions, SharingReason, SharingState } from './sharing.js';
 export { renderPanel } from './panel.js';

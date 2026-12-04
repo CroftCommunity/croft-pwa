@@ -92,7 +92,7 @@ test('a first visit is counted and shared by default, and the page says so', asy
   await expect(page.locator(part('send-now'))).toHaveText('Send now (to the console: no receiver is configured)');
   await expect(page.getByText('Here no request is made at all.')).toBeVisible();
   // No choice was made, so none is stored.
-  expect(Object.keys(await stored(page))).not.toContain('tally:croft-pwa:sharing');
+  expect(Object.keys(await stored(page))).not.toContain('tally:croft-pwa:no-receiver:sharing');
   expect(offOrigin).toEqual([]);
 });
 
@@ -190,7 +190,7 @@ test('what was counted before sharing became the default stays on the device', a
   // The released code recorded with sharing off: everything it stored is under `local`.
   const reports = watchReports(page);
   await seed(page, {
-    'tally:croft-pwa:counts': JSON.stringify({ v: 1, periods: { [today()]: { counted: {}, local: { page_home: 3 } } }, events: [] }),
+    'tally:croft-pwa:no-receiver:counts': JSON.stringify({ v: 1, periods: { [today()]: { counted: {}, local: { page_home: 3 } } }, events: [] }),
   });
   await page.goto('/metrics.html');
   await expect(page.locator(part('last-attempt'))).toContainText('sent');
@@ -208,7 +208,7 @@ for (const [oldValue, sentence] of [
     await page.goto('/metrics.html');
     await expect(page.locator(part('sharing-state'))).toHaveText(sentence);
     const after = await stored(page);
-    expect(after['tally:croft-pwa:sharing']).toBe(oldValue);
+    expect(after['tally:croft-pwa:no-receiver:sharing']).toBe(oldValue);
     expect(Object.keys(after)).not.toContain('croft-measure-consent');
   });
 }
@@ -234,8 +234,8 @@ test('clear empties the page and what it stored, and keeps the sharing choice', 
   await expect(page.locator(part('event'))).toHaveCount(0);
   await expect(page.locator(part('last-attempt'))).toHaveText('No report has been made yet.');
   const after = await stored(page);
-  expect(Object.keys(after).filter((key) => key.startsWith('tally:')).sort()).toEqual(['tally:croft-pwa:sharing']);
-  expect(after['tally:croft-pwa:sharing']).toBe('on');
+  expect(Object.keys(after).filter((key) => key.startsWith('tally:')).sort()).toEqual(['tally:croft-pwa:no-receiver:sharing']);
+  expect(after['tally:croft-pwa:no-receiver:sharing']).toBe('on');
 });
 
 test('the trial\'s old keys are removed, and no device or session identifier is stored', async ({ page }) => {
@@ -254,7 +254,7 @@ test('the trial\'s old keys are removed, and no device or session identifier is 
   }));
   expect(kept.local.filter((k) => k.startsWith('croft-measure'))).toEqual([]);
   expect(kept.session.filter((k) => k.startsWith('croft-measure'))).toEqual([]);
-  expect(kept.local).toContain('tally:croft-pwa:counts');
+  expect(kept.local).toContain('tally:croft-pwa:no-receiver:counts');
   expect(kept.all).not.toMatch(/dev-123|sess-456|deviceId|sessionId/);
   // The old running total was not carried over.
   await expect(page.locator(count('page_home'))).toHaveCount(0);

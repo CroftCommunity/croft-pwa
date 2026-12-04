@@ -40,14 +40,22 @@ function forgetTrialData(): void {
 
 forgetTrialData();
 
-export const sharing = createSharing({ app: REGISTRY.app, storage });
-// Before anything is counted: this page's first count must fall under the carried choice.
-carryOldChoice(storage, sharing);
-
 declare const __TALLY_ENDPOINT__: string;
 
 /** The receiver's report address this build was made with, or '' for none. */
 export const TALLY_ENDPOINT: string = typeof __TALLY_ENDPOINT__ === 'string' ? __TALLY_ENDPOINT__ : '';
+
+/**
+ * A build with no receiver (a PR preview, a local build) is served from the same origin as
+ * the published site. It keeps its counts, its sharing choice and its remembered page under
+ * their own name, so a visit to it is never sent by the published site. The published
+ * build has no name: its keys are the ones visitors' browsers already hold.
+ */
+const named = TALLY_ENDPOINT === '' ? { storageName: 'no-receiver' } : {};
+
+export const sharing = createSharing({ app: REGISTRY.app, storage, ...named });
+// Before anything is counted: this page's first count must fall under the carried choice.
+carryOldChoice(storage, sharing);
 
 /** Where this build's reports go, for the Metrics page to say in words. */
 export const destination = destinationFor(TALLY_ENDPOINT, (line, report) => console.info(`${line} ${JSON.stringify(report)}`));
@@ -59,6 +67,7 @@ export const tally = createTally({
   transport: destination.transport,
   sharing: sharing.on,
   page: () => location.pathname,
+  ...named,
 });
 
 /** Resolves when this page's first send attempt has finished. */
@@ -69,10 +78,12 @@ export const firstFlush = tally.start(document);
  * only a visit from inside that directory is a move within croft-pwa.
  */
 const SCOPE = new URL('.', location.href).href;
+/** Where PR previews of this site are served, inside the published site's own directory. */
+const PREVIEWS = `${SCOPE}pr-preview/`;
 
 /** Count this page view, and the move to it from the page before when that pair is declared. */
 export function pageView(name: PageName<typeof REGISTRY>): void {
-  watchPage(tally, name, window, { scope: SCOPE });
+  watchPage(tally, name, window, { scope: SCOPE, except: [PREVIEWS] });
 }
 
 // The common timings the registry declares: load, first contentful paint, largest contentful paint.

@@ -10,6 +10,10 @@ const port = Number(process.argv[3] ?? 4173);
 // Optional base prefix (e.g. /pr-preview/pr-1) to emulate a project-page /
 // PR-preview subpath deploy. Requests under it are stripped before file lookup.
 const base = (process.env.BASE ?? '').replace(/\/+$/, '');
+// Optional second directory under a prefix, `MOUNT=/pr-preview/pr-1=dist`: two builds on one
+// origin, as a PR preview sits inside the published site.
+const [mountPrefix, mountDir] = (process.env.MOUNT ?? '').split('=');
+const mount = mountPrefix && mountDir ? { prefix: mountPrefix.replace(/\/+$/, ''), dir: mountDir } : null;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -40,10 +44,15 @@ const server = createServer(async (req, res) => {
         return;
       }
     }
+    let from = dir;
+    if (mount && (pathname === mount.prefix || pathname.startsWith(mount.prefix + '/'))) {
+      from = mount.dir;
+      pathname = pathname.slice(mount.prefix.length) || '/';
+    }
     if (pathname.endsWith('/')) pathname += 'index.html';
     // Prevent path traversal outside the served directory.
     const safe = normalize(pathname).replace(/^(\.\.[/\\])+/, '');
-    const filePath = join(dir, safe);
+    const filePath = join(from, safe);
     const body = await readFile(filePath);
     res.writeHead(200, { 'Content-Type': MIME[extname(filePath)] ?? 'application/octet-stream' });
     res.end(body);

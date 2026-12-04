@@ -106,7 +106,7 @@ test('load and first-paint timings are counted in one bucket each, and only decl
   await page.goto('/index.html');
   // The timings arrive after the page has loaded and painted.
   await page.waitForFunction(() => {
-    const stored = localStorage.getItem('tally:croft-pwa:counts') ?? '';
+    const stored = localStorage.getItem('tally:croft-pwa:no-receiver:counts') ?? '';
     return stored.includes('time_load__') && stored.includes('time_fcp__');
   });
   await openMetrics(page);

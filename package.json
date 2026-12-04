@@ -32,7 +32,8 @@
     "e2e:ext": "node tests/ext/run-ext.mjs",
     "serve": "node tools/serve.mjs dist 4173",
     "guide:shots": "node tools/guide-shots.mjs",
-    "test": "npm run build:lib && npm run lint && npm run typecheck && npm run unit && npm run build && npm run e2e",
+    "build:receiver": "TALLY_ENDPOINT=http://127.0.0.1:8788/v1/report BUILD_OUT=dist-receiver node build.mjs",
+    "test": "npm run build:lib && npm run lint && npm run typecheck && npm run unit && npm run build && npm run build:receiver && npm run e2e",
     "build:lib": "tsc -p tsconfig.lib.json && node tools/copy-lib-assets.mjs",
     "prepare": "npm run build:lib"
   },

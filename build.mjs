@@ -13,7 +13,11 @@ import * as esbuild from 'esbuild';
 import { readTallyEndpoint } from 'croft-pwa/tally';
 
 const root = dirname(fileURLToPath(import.meta.url));
-const dist = join(root, 'dist');
+// Where the build is written. `dist` unless BUILD_OUT names another directory: the gate
+// also makes a receiver-addressed build beside the default one (tests/e2e/two-builds.spec.ts).
+const OUT = process.env.BUILD_OUT ?? 'dist';
+if (!/^[a-z][a-z0-9-]*$/.test(OUT)) throw new Error(`BUILD_OUT must be a plain directory name: ${OUT}`);
+const dist = join(root, OUT);
 
 /** Build stamp: package version + short git SHA (falls back gracefully). */
 function computeVersion() {
@@ -127,7 +131,7 @@ function entryHref(srcEntry) {
   if (!match) throw new Error(`build: could not locate bundled entry for ${srcEntry}`);
   // Relative (no leading slash) so the site works at a domain root OR under a
   // project-page subpath like /croft-pwa/ (GitHub Pages) with no base config.
-  return match.replace(/^dist\//, '');
+  return match.slice(`${OUT}/`.length);
 }
 const pageHrefs = Object.fromEntries(PAGES.map((p) => [p.entry, entryHref(p.entry)]));
 
@@ -271,5 +275,5 @@ if (cssGz > CSS_GZ_BUDGET) {
 }
 
 console.log(
-  `built ${version} -> dist/  (${PAGES.length} pages, sw + precache ${precache.length}, CSP+SRI on, budget ok)`,
+  `built ${version} -> ${OUT}/  (${PAGES.length} pages, sw + precache ${precache.length}, CSP+SRI on, budget ok)`,
 );

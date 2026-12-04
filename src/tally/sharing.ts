@@ -4,6 +4,7 @@
 // in another tab is seen at once and nothing here needs a lifecycle
 // (plan 2026-12-04-plan-tally-panel-and-controls.md).
 import type { StoragePort } from './tally.js';
+import { storagePrefix } from './keys.js';
 
 export type SharingReason = 'you' | 'privacy-signal' | 'default';
 
@@ -23,6 +24,8 @@ export interface SharingOptions {
   readonly defaultOn?: boolean;
   /** Whether the browser asks sites not to share data. Default: Global Privacy Control. */
   readonly privacySignal?: () => boolean;
+  /** As `createTally`'s `storageName`: this build's choice is kept apart under it. Default: none. */
+  readonly storageName?: string;
 }
 
 /** Its members are plain functions, safe to hand over on their own (`sharing: sharing.on`). */
@@ -44,7 +47,7 @@ type Choice = 'on' | 'off';
 const asChoice = (value: string | null): Choice | null => (value === 'on' || value === 'off' ? value : null);
 
 export function createSharing(options: SharingOptions): Sharing {
-  const key = `tally:${options.app}:sharing`;
+  const key = `${storagePrefix(options.app, options.storageName)}:sharing`;
   const defaultOn = options.defaultOn ?? true;
   const privacySignal = options.privacySignal ?? browserPrivacySignal;
   // Set only when a choice could not be stored: it then outranks whatever older value
