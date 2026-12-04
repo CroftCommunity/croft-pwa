@@ -1,7 +1,7 @@
 # Tally "1.2b": the dependency gate recognises our own code in an npm lockfile; `license` field
 
 **Status:** Built 2026-11-29 on `claude/tally-dep-gate`; PR open. Proved by unit tests and by
-the real script locally; **not yet observed in the live gate** (needs the merge, then a probe). Parent: `discovery/alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md` § M1
+the real script locally; observed in the live gate after merge (arecipe #114, run 46319377830). Parent: `discovery/alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md` § M1
 (M0 finding D4). Carved out of `plans/2026-11-29-plan-tally-core.md`.
 
 ## Problem Statement
@@ -166,11 +166,11 @@ rule.
   suffix match in place of basename.
 - Gate `npm run test`: exit 0 (520 unit, 123 e2e).
 
-**Still owed after merge:** a probe PR in a consumer repo showing the live `security / deps`
-check pass a production git pin (opened, read, closed, never merged); one sentence in
-`CroftC/.claude/SUPPLY-CHAIN.md` rule 7; the parent plan's log.
+**Done after merge (2026-11-29/30):** the probe (arecipe #114, opened, read and closed
+unmerged; run 46319377830: a production pin of croft-pwa was not reported, and the one
+advisory already there still blocked); the sentence in `CroftC/.claude/SUPPLY-CHAIN.md`
+rule 7 (CroftC #87); the parent plan's log (discovery #79).
 
 ## Next pass
 
-After the owner merges this PR: the probe, the SUPPLY-CHAIN.md sentence and the parent log,
-as listed at the end of the Execution Log.
+Nothing owed. Complete.

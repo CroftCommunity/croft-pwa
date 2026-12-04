@@ -227,8 +227,14 @@ by orders of magnitude, a spike in reports from nowhere) and removed with `forge
   and every send. A report in flight is never changed; new counts wait for the next report.
 - **Old periods:** a period more than 35 days old is dropped unsent, and the usage page says
   how many counts were dropped.
-- **Sharing off:** everything recorded so far is marked not-to-be-sent. **Clear:** local
-  history and unconfirmed counts are removed.
+- **Sharing off:** everything recorded so far is marked not-to-be-sent, whatever turned
+  sharing off (the visitor, the privacy signal, another tab). **Clear:** everything the
+  client stored for the app is removed (counts, what was confirmed, a report awaiting its
+  answer, the local event list), except the sharing choice. Removing only the unconfirmed
+  counts is not possible without also forgetting what was confirmed: what is waiting is
+  the difference between the two.
+- **The sharing choice** is stored as `on` or `off` under `tally:<app>:sharing`; the
+  counts and sends under `tally:<app>:counts` and `tally:<app>:sends`.
 - **Privacy signal:** `navigator.globalPrivacyControl === true` sets the default to off when
   the user has made no choice. D7: the property is absent in Chromium 149 and present in
   WebKit 26.5 and Firefox 151, so tests set it explicitly.

@@ -11,7 +11,8 @@
     "./tally": {
       "types": "./lib/tally/index.d.ts",
       "default": "./lib/tally/index.js"
-    }
+    },
+    "./tally/panel.css": "./lib/tally/panel.css"
   },
   "files": [
     "lib"
@@ -32,7 +33,7 @@
     "serve": "node tools/serve.mjs dist 4173",
     "guide:shots": "node tools/guide-shots.mjs",
     "test": "npm run build:lib && npm run lint && npm run typecheck && npm run unit && npm run build && npm run e2e",
-    "build:lib": "tsc -p tsconfig.lib.json",
+    "build:lib": "tsc -p tsconfig.lib.json && node tools/copy-lib-assets.mjs",
     "prepare": "npm run build:lib"
   },
   "devDependencies": {

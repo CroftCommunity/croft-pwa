@@ -1,0 +1,297 @@
+// @vitest-environment jsdom
+// The panel as an export (plan 2026-12-04, phase 3): an app mounts one element and gets the
+// whole disclosure. Driven through the package path, in a DOM, with a transport that records.
+import { describe, it, expect } from 'vitest';
+import {
+  createSharing,
+  createTally,
+  renderPanel,
+  type Report,
+  type Sharing,
+  type StoragePort,
+  type Tally,
+  type TallyRegistry,
+} from 'croft-pwa/tally';
+
+const REGISTRY = {
+  v: 1,
+  app: 'example',
+  origins: ['https://example.test'],
+  grain: 'day',
+  metrics: {
+    page_home: { type: 'page', expires: '2099-12-31', disclosure: 'That the home screen was opened' },
+    page_old: { type: 'page', expires: '2020-01-01', disclosure: 'That the old screen was opened' },
+    feature_theme: { type: 'feature', expires: '2099-12-31', disclosure: 'That the theme was switched' },
+  },
+} as const satisfies TallyRegistry;
+
+const NOON = Date.UTC(2026, 11, 4, 12);
+const D = '2026-12-04';
+
+interface Stage {
+  readonly root: HTMLElement;
+  readonly tally: Tally<typeof REGISTRY>;
+  readonly sharing: Sharing;
+  readonly sent: Report[];
+  readonly storage: StoragePort & { failWrites: boolean };
+  readonly clock: { now: number };
+  signal: boolean;
+  redraw(): void;
+  q(name: string): HTMLElement | null;
+  need(name: string): HTMLElement;
+  text(name: string): string;
+}
+
+function stage(options: { headingLevel?: 2 | 3 | 4; defaultOn?: boolean } = {}): Stage {
+  const data = new Map<string, string>();
+  const storage = {
+    failWrites: false,
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      if (storage.failWrites) throw new Error('full');
+      data.set(key, value);
+    },
+    removeItem: (key: string) => void data.delete(key),
+  };
+  const clock = { now: NOON };
+  const sent: Report[] = [];
+  const state = { signal: false };
+  const sharing = createSharing({
+    app: 'example',
+    storage,
+    privacySignal: () => state.signal,
+    ...(options.defaultOn === undefined ? {} : { defaultOn: options.defaultOn }),
+  });
+  let n = 0;
+  const tally = createTally({
+    registry: REGISTRY,
+    storage,
+    sharing: sharing.on,
+    now: () => clock.now,
+    makeTicket: () => `T${String((n += 1)).padStart(21, '0')}`,
+    lock: (_name, run) => run(),
+    log: { debug: () => undefined, info: () => undefined, warn: () => undefined },
+    transport: (report) => {
+      sent.push(report);
+      return Promise.resolve({ action: 'mark-sent' });
+    },
+  });
+  const panel = renderPanel({
+    tally,
+    sharing,
+    registry: REGISTRY,
+    destination: 'tally.example',
+    requestNote: 'Here a report is one request to tally.example.',
+    ...(options.headingLevel === undefined ? {} : { headingLevel: options.headingLevel }),
+  });
+  document.body.replaceChildren(panel.element);
+  const q = (name: string): HTMLElement | null => panel.element.querySelector<HTMLElement>(`[data-tally="${name}"]`);
+  const need = (name: string): HTMLElement => {
+    const found = q(name);
+    if (found === null) throw new Error(`the panel has no [data-tally="${name}"]`);
+    return found;
+  };
+  return {
+    root: panel.element,
+    tally,
+    sharing,
+    sent,
+    storage,
+    clock,
+    get signal() {
+      return state.signal;
+    },
+    set signal(on: boolean) {
+      state.signal = on;
+    },
+    redraw: panel.redraw,
+    q,
+    need,
+    text: (name) => need(name).textContent ?? '',
+  };
+}
+
+const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe('the sharing section', () => {
+  it('says sharing is on by default when the visitor has not chosen', () => {
+    const s = stage();
+    expect(s.text('sharing-state')).toBe('Sharing is on by default. You have not chosen.');
+    expect(s.text('sharing-toggle')).toBe('Turn sharing off');
+  });
+
+  it('says the privacy signal turned it off, and still offers to turn it on', () => {
+    const s = stage();
+    s.signal = true;
+    s.redraw();
+    expect(s.text('sharing-state')).toContain('Global Privacy Control');
+    expect(s.text('sharing-toggle')).toBe('Turn sharing on');
+  });
+
+  it('says it is the visitor\'s own choice after the switch is pressed', () => {
+    const s = stage();
+    s.need('sharing-toggle').click();
+    expect(s.text('sharing-state')).toBe('Sharing is off because you turned it off.');
+    s.need('sharing-toggle').click();
+    expect(s.text('sharing-state')).toBe('Sharing is on because you turned it on.');
+  });
+
+  it('says so when the choice could not be saved', () => {
+    const s = stage();
+    s.storage.failWrites = true;
+    s.need('sharing-toggle').click();
+    expect(s.text('sharing-state')).toContain('could not save that choice');
+  });
+
+  it('turning sharing off withdraws what was waiting; turning it on again sends only what is counted after', async () => {
+    const s = stage();
+    s.tally.record('page_home');
+    s.redraw();
+    expect(s.q('next-report')).not.toBeNull();
+    s.need('sharing-toggle').click();
+    expect(s.text('next-empty')).toBe('Sharing is off: nothing will be sent.');
+    expect(s.text(`count:${D}:page_home`)).toContain('not shared 1');
+    s.need('sharing-toggle').click();
+    expect(s.text('next-empty')).toBe('Nothing is waiting to be sent.');
+    s.tally.record('feature_theme');
+    s.redraw();
+    s.need('send-now').click();
+    await settle();
+    expect(s.sent.map((r) => r.counts)).toEqual([{ feature_theme: 1 }]);
+  });
+});
+
+describe('the next report', () => {
+  it('shows exactly what would be sent, with no ticket until it is made', () => {
+    const s = stage();
+    s.tally.record('page_home');
+    s.tally.record('page_home');
+    s.redraw();
+    expect(JSON.parse(s.text('next-report'))).toEqual([
+      { v: 2, app: 'example', period: D, ticket: null, counts: { page_home: 2 } },
+    ]);
+  });
+
+  it('names where a report goes and what this build does about requests, in the app\'s words', () => {
+    const s = stage();
+    expect(s.text('send-now')).toBe('Send now (to tally.example)');
+    expect(s.root.textContent).toContain('Here a report is one request to tally.example.');
+  });
+
+  it('sends on the button, then says when, and shows the count as sent', async () => {
+    const s = stage();
+    expect(s.text('last-attempt')).toBe('No report has been made yet.');
+    s.tally.record('page_home');
+    s.redraw();
+    s.need('send-now').click();
+    await settle();
+    expect(s.sent).toHaveLength(1);
+    expect(s.text('last-attempt')).toBe(`Last report: ${D}, sent ${new Date(NOON).toISOString()}.`);
+    expect(s.text(`count:${D}:page_home`)).toContain('sent 1');
+    expect(s.text('next-empty')).toBe('Nothing is waiting to be sent.');
+  });
+});
+
+describe('what is counted, and what was counted', () => {
+  it('lists every registered counter with its plain line, its kind, and when it stops', () => {
+    const s = stage();
+    expect(s.text('registry:page_home')).toBe('page_home — That the home screen was opened. page · expires 2099-12-31');
+    expect(s.text('registry:page_old')).toContain('expires 2020-01-01 · EXPIRED');
+    expect(s.root.querySelectorAll('[data-tally^="registry:"]')).toHaveLength(3);
+  });
+
+  it('says nothing is counted yet on a first visit', () => {
+    expect(stage().text('counts-empty')).toBe('Nothing counted yet.');
+  });
+
+  it('shows the recent local events, newest first, and says they are never sent', () => {
+    const s = stage();
+    s.tally.record('page_home');
+    s.clock.now += 1000;
+    s.tally.record('feature_theme');
+    s.redraw();
+    const events = [...s.root.querySelectorAll('[data-tally="event"]')].map((li) => li.textContent ?? '');
+    expect(events.map((line) => line.split(' ')[1])).toEqual(['feature_theme', 'page_home']);
+    expect(s.root.textContent).toContain('never part of a report');
+  });
+});
+
+describe('clear', () => {
+  it('empties the panel and storage, and keeps the sharing choice', async () => {
+    const s = stage();
+    s.need('sharing-toggle').click();
+    s.need('sharing-toggle').click();
+    s.tally.record('page_home');
+    s.redraw();
+    s.need('send-now').click();
+    await settle();
+    s.need('clear').click();
+    expect(s.text('counts-empty')).toBe('Nothing counted yet.');
+    expect(s.root.querySelectorAll('[data-tally="event"]')).toHaveLength(0);
+    expect(s.text('last-attempt')).toBe('No report has been made yet.');
+    expect(s.text('sharing-state')).toBe('Sharing is on because you turned it on.');
+  });
+});
+
+describe('as an element in someone else\'s page', () => {
+  it('sets no inline style and creates no style element (the host\'s policy is style-src self)', () => {
+    const s = stage();
+    s.tally.record('page_home');
+    s.redraw();
+    expect(document.querySelectorAll('style')).toHaveLength(0);
+    expect(document.querySelectorAll('[style]')).toHaveLength(0);
+  });
+
+  it('starts its headings at h2, never h1, and one level below for the parts', () => {
+    const s = stage();
+    s.tally.record('page_home');
+    s.redraw();
+    const levels = [...new Set([...s.root.querySelectorAll('h1,h2,h3,h4,h5,h6')].map((h) => h.tagName))].sort();
+    expect(levels).toEqual(['H2', 'H3']);
+  });
+
+  it('moves its headings down for a host that mounts it under its own h2', () => {
+    const s = stage({ headingLevel: 3 });
+    s.tally.record('page_home');
+    s.redraw();
+    const levels = [...new Set([...s.root.querySelectorAll('h1,h2,h3,h4,h5,h6')].map((h) => h.tagName))].sort();
+    expect(levels).toEqual(['H3', 'H4']);
+  });
+
+  it('gives every button a name and the button type', () => {
+    const buttons = [...stage().root.querySelectorAll('button')];
+    expect(buttons.length).toBeGreaterThanOrEqual(3);
+    for (const button of buttons) {
+      expect((button.textContent ?? '').trim()).not.toBe('');
+      expect(button.getAttribute('type')).toBe('button');
+    }
+  });
+
+  it('keeps focus on the button that was pressed, across the redraw', () => {
+    const s = stage();
+    const toggle = s.need('sharing-toggle');
+    toggle.focus();
+    toggle.click();
+    expect(document.activeElement).toBe(s.need('sharing-toggle'));
+    expect(document.activeElement).not.toBe(toggle);
+  });
+
+  it('carries its own class on every part, and adds the host\'s where given', () => {
+    const data = new Map<string, string>();
+    const storage: StoragePort = { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v), removeItem: (k) => void data.delete(k) };
+    const sharing = createSharing({ app: 'example', storage, privacySignal: () => false });
+    const tally = createTally({ registry: REGISTRY, storage, sharing: sharing.on, transport: () => Promise.resolve({ action: 'mark-sent' }), lock: (_n, run) => run() });
+    const { element } = renderPanel({
+      tally,
+      sharing,
+      registry: REGISTRY,
+      destination: 'x',
+      requestNote: 'y',
+      classes: { section: 'panel', button: 'btn btn-secondary', primaryButton: 'btn btn-primary' },
+    });
+    expect(element.className).toBe('tally-panel');
+    expect(element.querySelector('section')?.className).toBe('tally-section panel');
+    expect(element.querySelector('[data-tally="send-now"]')?.className).toBe('tally-button btn btn-primary');
+    expect(element.querySelector('[data-tally="clear"]')?.className).toBe('tally-button btn btn-secondary');
+  });
+});

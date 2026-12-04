@@ -9,6 +9,13 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 describe('croft-pwa/tally — the export path', () => {
+  it('resolves the panel stylesheet through the exports map', () => {
+    const out = execFileSync(process.execPath, ['--input-type=module', '-e',
+      "import { readFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; const css = readFileSync(fileURLToPath(import.meta.resolve('croft-pwa/tally/panel.css')), 'utf8'); console.log(css.includes('.tally-button') ? 'ok' : 'missing');"],
+      { cwd: root, encoding: 'utf8' });
+    expect(out.trim()).toBe('ok');
+  });
+
   it('resolves through the package exports map and carries its own version', async () => {
     const m = (await import('croft-pwa/tally')) as { TALLY_VERSION: string };
     expect(m.TALLY_VERSION).toBe('0.1.0');
@@ -34,6 +41,8 @@ describe('croft-pwa/tally — the export path', () => {
     expect(paths).toContain('lib/tally/index.d.ts');
     // Exactly the library's modules: nothing of croft-pwa's own registry, switch or pages.
     const modules = paths.filter((p) => /^lib\/tally\/.*\.js$/.test(p)).map((p) => p.slice('lib/tally/'.length));
-    expect(modules).toEqual(['contract.js', 'index.js', 'judge.js', 'ledger.js', 'tally.js', 'transport.js']);
+    expect(modules).toEqual(['contract.js', 'index.js', 'judge.js', 'ledger.js', 'panel.js', 'sharing.js', 'tally.js', 'transport.js']);
+    // The panel's stylesheet ships beside it: a host's policy is style-src 'self', so it is a file.
+    expect(paths).toContain('lib/tally/panel.css');
   });
 });

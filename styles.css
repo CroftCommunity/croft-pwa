@@ -157,6 +157,12 @@ main {
   min-height: 44px;
   border: var(--stroke) solid transparent;
 }
+/* A link that looks like a button is inline by default, so min-height would not apply. */
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
 .btn-primary {
   background: var(--accent);
   color: var(--accent-ink);
@@ -248,21 +254,6 @@ main {
 .atproto-result p {
   margin: 0 0 var(--s-2);
   overflow-wrap: anywhere;
-}
-
-/* --- Measure / metrics list --- */
-.measure-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.measure-list li {
-  padding: var(--s-2) 0;
-  border-bottom: var(--stroke) solid var(--border);
-  overflow-wrap: anywhere;
-}
-.measure-list li:last-child {
-  border-bottom: none;
 }
 
 /* --- User guide --- */

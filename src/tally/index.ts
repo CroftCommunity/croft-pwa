@@ -22,6 +22,10 @@ export type { JudgeInput, Judgement, Total } from './judge.js';
 export { actionForStatus, consoleTransport, httpTransport } from './transport.js';
 export type { ClientAction, Outcome, Transport, HttpTransportOptions } from './transport.js';
 export { createTally, webLock, randomTicket } from './tally.js';
+export { createSharing, sharingSentence, browserPrivacySignal } from './sharing.js';
+export type { Sharing, SharingOptions, SharingReason, SharingState } from './sharing.js';
+export { renderPanel } from './panel.js';
+export type { Panel, PanelClasses, PanelOptions } from './panel.js';
 export type {
   Tally, TallyOptions, TallyView, PeriodView, NextReport, FlushResult, StoragePort, LockPort, Logger, Recordable, VisibilityTarget,
 } from './tally.js';

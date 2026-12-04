@@ -132,7 +132,9 @@ const pageHrefs = Object.fromEntries(PAGES.map((p) => [p.entry, entryHref(p.entr
 
 // 2. Served stylesheet = tokens.css (brand tokens, only place raw hex lives) then
 // styles.css (components), concatenated so tokens resolve first in one request.
-const stylesCss = `${readFileSync(join(root, 'tokens.css'), 'utf8')}\n${readFileSync(join(root, 'styles.css'), 'utf8')}`;
+// The tally panel's stylesheet (the library's own file, `croft-pwa/tally/panel.css`) rides
+// last, so the same request carries it and the policy stays `style-src 'self'`.
+const stylesCss = ['tokens.css', 'styles.css', 'src/tally/panel.css'].map((file) => readFileSync(join(root, file), 'utf8')).join('\n');
 writeFileSync(join(dist, 'styles.css'), stylesCss);
 const stylesSri = sriFor(Buffer.from(stylesCss, 'utf8'));
 const stylesHref = `styles.css?v=${encodeURIComponent(version)}`;

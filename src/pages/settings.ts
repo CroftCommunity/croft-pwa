@@ -1,4 +1,5 @@
-// Settings page entry. Exposes the theme control, the running build stamp, an
+// Settings page entry. Exposes the theme control, the usage-data entry (whether
+// sharing is on and why, with the way to the panel), the running build stamp, an
 // Update control (the explicit half of "ask, don't ambush"), and an About
 // section with the Croft attribution.
 import { mountShell } from '../nav';
@@ -12,7 +13,8 @@ import {
 import { currentTheme, toggleTheme, type Theme } from '../theme';
 import { VERSION } from '../version';
 import { log } from '../log';
-import { tally } from '../tally-app';
+import { sharingSentence } from 'croft-pwa/tally';
+import { tally, sharing } from '../tally-app';
 
 const CROFT_HOME = 'https://croft.ing';
 
@@ -36,6 +38,27 @@ function appearancePanel(): HTMLElement {
   paint(currentTheme());
   themeBtn.addEventListener('click', () => paint(toggleTheme()));
   panel.append(el('h2', undefined, 'Appearance'), themeBtn);
+  return panel;
+}
+
+/**
+ * Usage counting is on without a first-visit prompt, so this is where it is disclosed: one
+ * sentence, the library's own, and a link to the page that shows everything and holds the
+ * switch (pages, not modals).
+ */
+function usagePanel(): HTMLElement {
+  const panel = el('section', 'panel');
+  const state = el('p', undefined, sharingSentence(sharing.state()));
+  state.setAttribute('data-testid', 'usage-state');
+  const link = el('a', 'btn btn-secondary', 'See what is counted, or turn it off');
+  link.href = 'metrics.html';
+  link.setAttribute('data-testid', 'usage-link');
+  panel.append(
+    el('h2', undefined, 'Usage data'),
+    el('p', undefined, 'This site counts which pages and features are used: totals only, never who used them.'),
+    state,
+    link,
+  );
   return panel;
 }
 
@@ -99,7 +122,7 @@ function content(): HTMLElement {
   const wrap = el('div');
   const intro = el('section', 'panel');
   intro.append(el('h1', undefined, 'Settings'));
-  wrap.append(intro, appearancePanel(), updatePanel(), aboutPanel());
+  wrap.append(intro, appearancePanel(), usagePanel(), updatePanel(), aboutPanel());
   return wrap;
 }
 
