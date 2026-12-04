@@ -9,7 +9,8 @@ import { gzipSync } from 'node:zlib';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
-import { readTallyEndpoint } from './tools/tally-endpoint.mjs';
+// The library's own check of the setting (lib/ is built by `prepare` and by the gate).
+import { readTallyEndpoint } from 'croft-pwa/tally';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, 'dist');

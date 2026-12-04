@@ -11,6 +11,10 @@ Contexts: site · pds-walker · tally
 
 ## 2026-12
 
+- **tally:** (2026-12-04) the library now exports `readTallyEndpoint` (the build-time check
+  of the `TALLY_ENDPOINT` setting) and `destinationFor` (console or receiver, with the words
+  a usage page shows). Both were this site's own code; an app that installs the library no
+  longer copies them. No behaviour change for the site.
 - **site:** (2026-12-04) the site counts three more kinds of thing, each listed on the
   Metrics page: how long a page took to load and to paint (as one of seven broad ranges),
   that the site was used on a day with one of six broad regions taken from the device's

@@ -1,11 +1,10 @@
 // croft-pwa's one tally instance: its registry, this browser's storage, the sharing choice
 // (on unless the visitor chose otherwise or the browser sends the privacy signal), and where
-// reports go. That is fixed when the site is built (src/tally-destination.ts):
+// reports go. That is fixed when the site is built (TALLY_ENDPOINT, read by build.mjs):
 // with no receiver set, a report is written to the console and nothing leaves the device.
-import { commonTimings, createSharing, createTally, watchPage, type PageName, type StoragePort } from 'croft-pwa/tally';
+import { commonTimings, createSharing, createTally, destinationFor, watchPage, type PageName, type StoragePort } from 'croft-pwa/tally';
 import { REGISTRY } from './tally-registry';
 import { carryOldChoice } from './tally-carry-choice';
-import { TALLY_ENDPOINT, destinationFor } from './tally-destination';
 
 // Reaching for `localStorage` can itself throw when storage is blocked; inside the port the
 // library sees the throw and counts in memory for the page instead.
@@ -44,6 +43,11 @@ forgetTrialData();
 export const sharing = createSharing({ app: REGISTRY.app, storage });
 // Before anything is counted: this page's first count must fall under the carried choice.
 carryOldChoice(storage, sharing);
+
+declare const __TALLY_ENDPOINT__: string;
+
+/** The receiver's report address this build was made with, or '' for none. */
+export const TALLY_ENDPOINT: string = typeof __TALLY_ENDPOINT__ === 'string' ? __TALLY_ENDPOINT__ : '';
 
 /** Where this build's reports go, for the Metrics page to say in words. */
 export const destination = destinationFor(TALLY_ENDPOINT, (line, report) => console.info(`${line} ${JSON.stringify(report)}`));

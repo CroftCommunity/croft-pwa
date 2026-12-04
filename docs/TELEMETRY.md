@@ -74,7 +74,8 @@ build and every PR preview have no receiver set: they use the console transport,
 written to the console with the `[tally]` tag, and nothing leaves the device.
 
 Where a build sends is fixed when it is built, by the `TALLY_ENDPOINT` environment variable
-(`tools/tally-endpoint.mjs` reads and checks it; `src/tally-destination.ts` acts on it).
+(the library's `readTallyEndpoint` reads and checks it and its `destinationFor` acts on it,
+so every app that installs `croft-pwa/tally` treats the setting the same way).
 Unset, which is the gate's build and every PR preview, means the console. The Pages deploy
 job in `.github/workflows/ci.yml` sets it. Set, it must
 be an `https://…/v1/report` address (plain `http` only for `localhost` or `127.0.0.1`), or
