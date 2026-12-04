@@ -57,6 +57,7 @@ describe('regionOf', () => {
     ['', 'other'],
     ['Europe', 'other'],
     ['Europe/', 'other'],
+    ['/Europe/Lisbon', 'other'],
     ['europe/lisbon', 'other'],
     ['constructor/x', 'other'],
     ['__proto__/x', 'other'],

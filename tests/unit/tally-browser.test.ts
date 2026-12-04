@@ -212,6 +212,8 @@ describe('commonTimings', () => {
     const win = fakeWindow();
     const c = calls();
     commonTimings(c, win);
+    // Nothing is read before the page has loaded: the browser has no end time yet.
+    win.runTimers(0);
     expect(c.times).toEqual([]);
     // During the load event itself the browser has not yet stamped its end.
     win.nav = { type: 'navigate', loadEventEnd: 0 };
@@ -235,9 +237,13 @@ describe('commonTimings', () => {
     const c = calls();
     commonTimings(c, win);
     loaded(win, 0);
-    win.nav = undefined;
-    win.fire('load');
-    win.runTimers(0);
+    expect(c.times).toEqual([]);
+
+    const none = fakeWindow();
+    none.nav = undefined;
+    commonTimings(c, none);
+    none.fire('load');
+    none.runTimers(0);
     expect(c.times).toEqual([]);
   });
 

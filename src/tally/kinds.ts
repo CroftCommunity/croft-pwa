@@ -30,8 +30,8 @@ const REGION_OF_WORD: ReadonlyMap<string, Region> = new Map([
 
 /** The broad region of a browser time zone such as `Europe/Lisbon`; anything unlisted is `other`. */
 export function regionOf(timeZone: string): Region {
-  const word = /^([^/]+)\/./.exec(timeZone)?.[1];
-  return (word === undefined ? undefined : REGION_OF_WORD.get(word)) ?? 'other';
+  const word = /^([^/]+)\/./.exec(timeZone)?.[1] ?? '';
+  return REGION_OF_WORD.get(word) ?? 'other';
 }
 
 /** How the browser says a page was reached (the navigation entry's `type`). */

@@ -107,12 +107,9 @@ export function commonTimings(tally: { time(name: string, ms: number): void }, w
     }
   };
 
-  let loadRecorded = false;
   afterLoad(() => {
     const end = navigationEntry(win)?.loadEventEnd ?? 0;
-    if (loadRecorded || end <= 0) return;
-    loadRecorded = true;
-    tally.time('time_load', end);
+    if (end > 0) tally.time('time_load', end);
   });
 
   observe('paint', (entries, observer) => {
@@ -127,9 +124,8 @@ export function commonTimings(tally: { time(name: string, ms: number): void }, w
   const note = (entries: readonly TimingEntry[]): void => {
     largest = entries.at(-1)?.startTime ?? largest;
   };
-  const lcp = observe('largest-contentful-paint', (entries) => {
-    if (!settled) note(entries);
-  });
+  // Once settled the observer is disconnected, so nothing arrives here afterwards.
+  const lcp = observe('largest-contentful-paint', note);
   const settle = (): void => {
     if (settled || lcp === null) return;
     settled = true;

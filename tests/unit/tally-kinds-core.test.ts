@@ -1,7 +1,7 @@
 // createTally's three further kinds of counter, through the package export: a timing goes
 // into its bucket, the first count of a UTC day also counts the region, and arriving at a
 // page counts a declared move from the page before (plan 2026-12-04-plan-tally-kinds-of-counter.md).
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createTally, type Arrival, type Report, type StoragePort, type TallyRegistry } from 'croft-pwa/tally';
 
 const REGISTRY = {
@@ -93,6 +93,23 @@ function load<const R extends TallyRegistry>(r: Rig, registry: R, withSession = 
   });
 }
 const kinds = (r: Rig) => load(r, REGISTRY);
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+/** A tally with none of the optional ports, and a switch that can be made to fail. */
+function bare(lines: string[], sharing: () => boolean = () => true) {
+  const say = (line: string): void => void lines.push(line);
+  return createTally({
+    registry: REGISTRY,
+    storage: store(),
+    transport: () => Promise.resolve({ action: 'mark-sent' as const }),
+    sharing,
+    now: () => NOON,
+    log: { debug: say, info: say, warn: say },
+  });
+}
 const waiting = (r: Rig, day = D): Record<string, number> =>
   kinds(r).view().periods.find((p) => p.period === day)?.waiting ?? {};
 
@@ -160,6 +177,34 @@ describe('a timing', () => {
     expect(Object.keys(waiting(r, '2026-12-02')).filter((n) => n.startsWith('time_'))).toEqual(['time_load__le_500']);
   });
 
+  it('timer() uses the browser\'s own monotonic clock when none is given', () => {
+    vi.spyOn(performance, 'now').mockReturnValueOnce(100).mockReturnValueOnce(700);
+    const tally = bare([]);
+    tally.timer('time_load')();
+    expect(tally.view().periods[0]?.waiting).toMatchObject({ time_load__le_1000: 1 });
+  });
+
+  it('says in the log why a timing or a page was not recorded', () => {
+    const lines: string[] = [];
+    const tally = bare(lines);
+    tally.time('time_old', 100);
+    tally.arrive('page_old');
+    expect(lines.some((line) => line.includes('time_old') && line.includes('not recorded'))).toBe(true);
+    expect(lines.some((line) => line.includes('page_old') && line.includes('not recorded'))).toBe(true);
+  });
+
+  it('never throws into the page when the app\'s own sharing switch throws, and says so', () => {
+    const lines: string[] = [];
+    const tally = bare(lines, () => {
+      throw new Error('switch broke');
+    });
+    expect(() => {
+      tally.time('time_load', 10);
+      tally.arrive('page_home', LINK);
+    }).not.toThrow();
+    expect(lines).toEqual(['time failed', 'arrive failed']);
+  });
+
   it('never throws into the page when storage is blocked', () => {
     const r = rig();
     r.storage.fail = true;
@@ -219,6 +264,13 @@ describe('the region counter', () => {
     expect(tally.view().periods[0]?.waiting).toMatchObject({ active_day__other: 1 });
   });
 
+  it('reads the browser\'s own time zone when none is given', () => {
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ timeZone: 'Asia/Tokyo' } as Intl.ResolvedDateTimeFormatOptions);
+    const tally = bare([]);
+    tally.record('page_home');
+    expect(tally.view().periods[0]?.waiting).toMatchObject({ active_day__asia: 1 });
+  });
+
   it('is not counted when nothing was recorded', () => {
     const r = rig();
     kinds(r).record('page_old');
@@ -254,6 +306,7 @@ describe('the region counter', () => {
   it('is counted afresh after clear', () => {
     const r = rig();
     kinds(r).record('page_home');
+    expect(r.storage.data.get('tally:kinds:day')).toBe(D);
     kinds(r).clear();
     expect([...r.storage.data.keys()].filter((k) => k.startsWith('tally:kinds:'))).toEqual([]);
     kinds(r).record('page_home');
