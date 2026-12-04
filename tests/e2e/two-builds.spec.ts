@@ -68,17 +68,30 @@ test('turning sharing off on the preview leaves the published site sharing', asy
   expect(posted[0]?.counts['page_metrics']).toBe(1);
 });
 
-test('coming back from a preview counts the page on the published site, and no move', async ({ page }) => {
+test('coming back from a preview counts the page on the published site, and no move', async ({ page, baseURL }) => {
   const posted = await receiver(page);
   await page.goto('/index.html');
   await expect.poll(() => posted.length).toBe(1);
   await page.goto(`${PREVIEW}/user-guide.html`);
-  // Back on the published site by address: its remembered page is still home, but the
-  // visit came from the preview, so no move is counted.
-  await page.goto('/user-guide.html');
+  // Back on the published site, arriving from the preview (as a link there would bring
+  // the visitor). The published site still remembers home, and home to the guide is a
+  // declared move, but this visit did not come from home.
+  await page.goto('/user-guide.html', { referer: `${baseURL}${PREVIEW}/user-guide.html` });
+  expect(await page.evaluate(() => document.referrer)).toContain(`${PREVIEW}/`);
   await page.goto('/metrics.html');
   await page.locator('[data-tally="send-now"]').click();
   await expect.poll(() => posted.length).toBe(2);
-  expect(Object.keys(posted[1]?.counts ?? {}).filter((name) => name.startsWith('nav_'))).toEqual([]);
   expect(posted[1]?.counts['page_guide']).toBe(1);
+  expect(Object.keys(posted[1]?.counts ?? {}).filter((name) => name.startsWith('nav_'))).toEqual([]);
+});
+
+test('a link inside the published site is still a move', async ({ page, baseURL }) => {
+  const posted = await receiver(page);
+  await page.goto('/index.html');
+  await expect.poll(() => posted.length).toBe(1);
+  await page.goto('/user-guide.html', { referer: `${baseURL}/index.html` });
+  await page.goto('/metrics.html');
+  await page.locator('[data-tally="send-now"]').click();
+  await expect.poll(() => posted.length).toBe(2);
+  expect(posted[1]?.counts['nav_home__to__guide']).toBe(1);
 });
