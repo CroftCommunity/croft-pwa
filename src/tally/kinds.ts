@@ -50,14 +50,15 @@ export interface MoveInput extends Arrival {
 }
 
 /**
- * The move to count for arriving at `current`, or null. A reload counts nothing; arriving
- * at the page already remembered counts nothing (a return from another site looks like
- * this); a fresh navigation counts only when it came from this app. A back or forward
- * step needs no such evidence: the remembered page is the last one this tab showed.
+ * The move to count for arriving at `current`, or null. Only a fresh navigation from one
+ * of this app's own pages counts. A reload is not a move. A back or forward step is not
+ * counted because the page it came from cannot be known: the browser's history may hold
+ * another site between the remembered page and this one. Arriving at the page already
+ * remembered counts nothing either.
  */
 export function moveFor(input: MoveInput): string | null {
   const { previous, current, type, fromSameSite } = input;
-  if (type === 'reload' || previous === null || previous === current) return null;
-  if (type !== 'back_forward' && !fromSameSite) return null;
+  if (type === 'reload' || type === 'back_forward') return null;
+  if (previous === null || previous === current || !fromSameSite) return null;
   return `nav_${previous}__to__${current}`;
 }

@@ -326,8 +326,14 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
   /** After any count: the first of a UTC day also counts the region, if the app declares one. */
   const countDay = (): void => {
     const name = Object.keys(registry.metrics).find((n) => declared(n, ['region']));
-    if (name === undefined || read(keys.day) === today()) return;
-    write(keys.day, today());
+    if (name === undefined) return;
+    // A day first counted while sharing was off stayed on the device. If sharing is on
+    // later that day it is counted once more, so the day is not missing from the totals.
+    const on = sharing();
+    const kept = `${today()} local`;
+    const stamp = read(keys.day);
+    if (stamp === today() || (!on && stamp === kept)) return;
+    write(keys.day, on ? today() : kept);
     count(`${name}__${region()}`);
   };
 
@@ -340,11 +346,23 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
       return null;
     }
   };
-  const writePrevious = (id: string): void => {
+  /**
+   * True only when the tab's storage now holds `id`. Storage that still answers but takes
+   * no writes would otherwise pair every later page with one stale page.
+   */
+  const writePrevious = (id: string): boolean => {
     try {
       options.session?.setItem(keys.previous, id);
     } catch {
-      /* no moves on this page */
+      return false;
+    }
+    return readPrevious() === id;
+  };
+  const forgetPrevious = (): void => {
+    try {
+      options.session?.removeItem(keys.previous);
+    } catch {
+      /* nothing was remembered there */
     }
   };
 
@@ -387,14 +405,18 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
     },
     arrive(name, arrival = { type: 'navigate', fromSameSite: false }) {
       try {
-        if (!declared(name, ['page']) || !name.startsWith(PAGE_PREFIX)) {
+        // Where the tab is now is remembered even for a page that is not counted, and
+        // forgotten for a name that is not a page: the next move must not pair across it.
+        const current = name.startsWith(PAGE_PREFIX) ? name.slice(PAGE_PREFIX.length) : null;
+        const previous = readPrevious();
+        const remembered = current !== null && writePrevious(current);
+        if (!remembered) forgetPrevious();
+        if (!declared(name, ['page'])) {
           log.debug(`not recorded: ${name} is not a declared, unexpired page`);
           return;
         }
         count(name);
-        const current = name.slice(PAGE_PREFIX.length);
-        const move = moveFor({ previous: readPrevious(), current, ...arrival });
-        writePrevious(current);
+        const move = current !== null && remembered ? moveFor({ previous, current, ...arrival }) : null;
         if (move !== null && declared(move, ['move'])) count(move);
         countDay();
       } catch (error) {
@@ -425,11 +447,7 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
       } catch {
         degraded = true;
       }
-      try {
-        options.session?.removeItem(keys.previous);
-      } catch {
-        /* nothing was remembered there */
-      }
+      forgetPrevious();
     },
     view() {
       withdrawIfOff();

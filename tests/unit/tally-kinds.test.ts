@@ -92,7 +92,7 @@ describe('moveFor', () => {
 
   it('counts nothing on arriving at the page already remembered (a return from another site)', () => {
     expect(from({ previous: 'guide' })).toBeNull();
-    expect(from({ previous: 'guide', type: 'back_forward', fromSameSite: false })).toBeNull();
+    expect(from({ previous: 'guide', type: 'back_forward' })).toBeNull();
   });
 
   it('counts nothing on a fresh navigation that did not come from this app', () => {
@@ -100,9 +100,10 @@ describe('moveFor', () => {
     expect(from({ type: 'prerender', fromSameSite: false })).toBeNull();
   });
 
-  it('counts a back or forward step, whatever the referrer says', () => {
-    expect(from({ type: 'back_forward', fromSameSite: false })).toBe('nav_home__to__guide');
-    expect(from({ type: 'back_forward', fromSameSite: true })).toBe('nav_home__to__guide');
+  it('counts nothing on a back or forward step: the page it came from cannot be known', () => {
+    // guide, another site, home by its address, back twice: the page before guide was the other site.
+    expect(from({ type: 'back_forward', fromSameSite: false })).toBeNull();
+    expect(from({ type: 'back_forward', fromSameSite: true })).toBeNull();
   });
 
   it('treats a prerendered page as a fresh navigation', () => {

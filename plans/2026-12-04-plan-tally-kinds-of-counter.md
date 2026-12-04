@@ -58,8 +58,8 @@ them:
      from another site looks like, whether the page was restored or loaded again);
   3. a fresh navigation counts only when it came from this app's own pages. Without that,
      home, then another site, then a bookmark to the guide would count home to guide;
-  4. a back or forward step counts, because the remembered page is by construction the
-     last page of this app shown in this tab.
+  4. ~~a back or forward step counts~~ **Changed after review:** a back or forward step
+     counts nothing. See the log.
   *Rejected: writing the previous page as the page is put away.* That event does not fire
   reliably on phones; arrival always runs.
 - **"From this app" is a path prefix, not an origin.** croft-pwa is served from an origin
@@ -103,3 +103,37 @@ them:
 2. A restored page counts as a page view.
 3. Timings are not recorded for a page that starts hidden.
 4. The wording of the six new disclosures in `src/tally-registry.ts`.
+
+## Execution Log
+
+### Built 2026-12-04
+
+Order as planned; each test seen failing first except where the summary says otherwise
+(`RUN-TALLY-04-SUMMARY.md`).
+
+### Independent review, read-only, after the build — six defects, all fixed test-first
+
+1. **A back step could count a move that came from another site** (guide, another site,
+   home by its address, back twice). Rule 4 above was wrong: the last page of this app
+   shown in the tab is not the page the visitor came from. A back or forward step now
+   counts nothing. *Cost:* home, guide, back counts no "guide to home". *Why this way:*
+   a move is counted only when it is known.
+2. **An expired page left the remembered page stale**, so home, expired page, guide counted
+   home to guide. The tab's page is now remembered even when it is not counted.
+3. **First contentful paint recorded the visitor's absence** when a visible page was put
+   in the background before it painted. Not recorded after a hide.
+4. **The region was never sent on the day sharing was turned on**, because the day was
+   marked while the count stayed on the device. It is now counted once more when sharing
+   is on later that day.
+5. **`watchPage` accepted any name.** It now takes the tally and holds the name to that
+   registry's pages.
+6. **Tab storage that reads and takes no writes** froze the remembered page and paired
+   every later page with it. A move now counts only if this page could be remembered.
+
+Left as they are, and written into the contract: clear lets the region count again that
+day; at a week or month grain a report carries the number of days used; a link opened in a
+new tab counts no move; another tab keeps its remembered page through a clear.
+
+Found and not part of this increment: a PR preview is served under the published site's
+directory on the same origin, so it shares the site's stored counts (filed in `TODO.md`).
+

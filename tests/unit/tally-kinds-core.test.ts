@@ -2,7 +2,7 @@
 // into its bucket, the first count of a UTC day also counts the region, and arriving at a
 // page counts a declared move from the page before (plan 2026-12-04-plan-tally-kinds-of-counter.md).
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { createTally, type Arrival, type Report, type StoragePort, type TallyRegistry } from 'croft-pwa/tally';
+import { createTally, watchPage, type Arrival, type PageWindow, type Report, type StoragePort, type TallyRegistry } from 'croft-pwa/tally';
 
 const REGISTRY = {
   v: 1,
@@ -303,6 +303,19 @@ describe('the region counter', () => {
     expect(period?.waiting).toEqual({});
   });
 
+  it('is sent on the day sharing is turned on, though it was first counted while off', async () => {
+    const r = rig();
+    r.on = false;
+    kinds(r).record('page_home');
+    kinds(r).record('page_home');
+    expect(kinds(r).view().periods[0]?.local).toEqual({ page_home: 2, active_day__europe: 1 });
+    r.on = true;
+    kinds(r).record('page_home');
+    kinds(r).record('page_home');
+    await kinds(r).flushNow();
+    expect(r.sent.map((report) => report.counts)).toEqual([{ page_home: 2, active_day__europe: 1 }]);
+  });
+
   it('is counted afresh after clear', () => {
     const r = rig();
     kinds(r).record('page_home');
@@ -352,12 +365,58 @@ describe('arriving at a page', () => {
     expect(waiting(r)).toMatchObject({ page_guide: 2, nav_home__to__guide: 1 });
   });
 
-  it('counts a back step as a move to the page gone back to', () => {
+  it('counts the page and no move on a back step, and the next link from there counts', () => {
     const r = rig();
     kinds(r).arrive('page_home', LINK);
     kinds(r).arrive('page_guide', LINK);
-    kinds(r).arrive('page_home', { type: 'back_forward', fromSameSite: false });
-    expect(waiting(r)).toMatchObject({ page_home: 2, nav_home__to__guide: 1, nav_guide__to__home: 1 });
+    kinds(r).arrive('page_home', { type: 'back_forward', fromSameSite: true });
+    expect(waiting(r)).toMatchObject({ page_home: 2, nav_home__to__guide: 1 });
+    expect(waiting(r).nav_guide__to__home).toBeUndefined();
+    kinds(r).arrive('page_guide', LINK);
+    expect(waiting(r).nav_home__to__guide).toBe(2);
+  });
+
+  it('counts no move for a back step that really came from another site', () => {
+    // guide, another site, home by its address, then back twice lands on guide.
+    const r = rig();
+    kinds(r).arrive('page_guide', { type: 'navigate', fromSameSite: false });
+    kinds(r).arrive('page_home', { type: 'navigate', fromSameSite: false });
+    kinds(r).arrive('page_guide', { type: 'back_forward', fromSameSite: false });
+    expect(waiting(r).nav_home__to__guide).toBeUndefined();
+  });
+
+  it('does not pair across a page it does not count', () => {
+    // home, then an expired page, then guide: the move was not home to guide.
+    const r = rig();
+    kinds(r).arrive('page_home', LINK);
+    kinds(r).arrive('page_old', LINK);
+    kinds(r).arrive('page_guide', LINK);
+    expect(waiting(r).nav_home__to__guide).toBeUndefined();
+    expect(waiting(r)).toMatchObject({ page_home: 1, page_guide: 1 });
+  });
+
+  it('counts no move while the tab\'s storage takes no writes, so a stale page is never paired', () => {
+    const r = rig();
+    kinds(r).arrive('page_home', LINK);
+    r.session.setItem = () => undefined; // reads still answer "home"
+    kinds(r).arrive('page_agent_method', LINK);
+    kinds(r).arrive('page_guide', LINK);
+    expect(waiting(r).nav_home__to__agent_method).toBeUndefined();
+    expect(waiting(r).nav_home__to__guide).toBeUndefined();
+    expect(waiting(r)).toMatchObject({ page_agent_method: 1, page_guide: 1 });
+  });
+
+  it('holds watchPage to the app\'s declared pages', () => {
+    const r = rig();
+    const win = { addEventListener: () => undefined } as unknown as PageWindow;
+    const check = (): void => {
+      // @ts-expect-error a feature is not a page
+      watchPage(kinds(r), 'feature_theme', win);
+      // @ts-expect-error a timing is not a page
+      watchPage(kinds(r), 'time_load', win);
+      watchPage(kinds(r), 'page_home', win);
+    };
+    expect(typeof check).toBe('function');
   });
 
   it('counts no move on a return from another site, restored or loaded again or by a link', () => {
@@ -381,13 +440,14 @@ describe('arriving at a page', () => {
     expect(waiting(r).nav_home__to__guide).toBeUndefined();
   });
 
-  it('does not count or remember an expired page, or a name that is not a page', () => {
+  it('does not count an expired page, or a name that is not a page, and forgets where the tab was', () => {
     const r = rig();
     kinds(r).arrive('page_home', LINK);
     kinds(r).arrive('page_old', LINK);
+    expect(kinds(r).view().previousPage).toBe('old');
     // @ts-expect-error a feature is not a page
     kinds(r).arrive('feature_theme', LINK);
-    expect(kinds(r).view().previousPage).toBe('home');
+    expect(kinds(r).view().previousPage).toBeNull();
     expect(Object.keys(waiting(r)).sort()).toEqual(['active_day__europe', 'page_home']);
   });
 

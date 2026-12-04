@@ -2,7 +2,7 @@
 // reached, counting a page again when it is restored from the back/forward cache, and the
 // three common timings (docs/TALLY-CONTRACT.md § 2).
 import { describe, it, expect } from 'vitest';
-import { browserArrival, watchPage, commonTimings, type Arrival, type PageWindow } from 'croft-pwa/tally';
+import { browserArrival, watchPage, commonTimings, type Arrival, type PageWindow, type Tally } from 'croft-pwa/tally';
 
 interface Entry {
   readonly name?: string;
@@ -128,6 +128,9 @@ function calls(): Calls {
   return c;
 }
 
+/** `watchPage` takes a real tally, so the page name is checked against its registry. */
+const asTally = (c: Calls): Tally => c as unknown as Tally;
+
 describe('browserArrival', () => {
   it.each([
     ['navigate', 'navigate'],
@@ -181,14 +184,14 @@ describe('watchPage', () => {
   it('counts the page now, described by how it was reached', () => {
     const win = fakeWindow({ referrer: 'https://site.test/app/index.html' });
     const c = calls();
-    watchPage(c, 'page_guide', win, { scope: 'https://site.test/app/' });
+    watchPage(asTally(c), 'page_guide', win, { scope: 'https://site.test/app/' });
     expect(c.arrivals).toEqual([['page_guide', { type: 'navigate', fromSameSite: true }]]);
   });
 
   it('counts it again, as a back or forward step, when the page is restored from the cache', () => {
     const win = fakeWindow();
     const c = calls();
-    watchPage(c, 'page_guide', win);
+    watchPage(asTally(c), 'page_guide', win);
     win.fire('pageshow', { persisted: false });
     expect(c.arrivals).toHaveLength(1);
     win.fire('pageshow', { persisted: true });
@@ -256,6 +259,18 @@ describe('commonTimings', () => {
     win.emit('paint', [{ name: 'first-paint', startTime: 300 }, { name: 'first-contentful-paint', startTime: 420 }]);
     win.emit('paint', [{ name: 'first-contentful-paint', startTime: 999 }]);
     expect(c.times).toEqual([['time_fcp', 420]]);
+    expect(win.disconnected).toContain('paint');
+  });
+
+  it('records no first contentful paint for a page that was hidden before it painted', () => {
+    // Visible at first, put behind another tab before anything appeared, brought back 45 s later.
+    const win = fakeWindow();
+    const c = calls();
+    commonTimings(c, win);
+    win.setVisibility('hidden');
+    win.setVisibility('visible');
+    win.emit('paint', [{ name: 'first-contentful-paint', startTime: 45_000 }]);
+    expect(c.times).toEqual([]);
     expect(win.disconnected).toContain('paint');
   });
 

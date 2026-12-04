@@ -56,8 +56,8 @@ already has it does not add it twice.
   connection.
 - **Moves** (`tally.arrive`, `watchPage`): for a pair of pages the app declares, going from
   one to the other is counted. The previous page is remembered in the tab's own storage,
-  shown on the panel, and never sent. The rules for a reload, a back step and a return from
-  another site are in the contract, § 2.
+  shown on the panel, and never sent. Only a link followed from one of the app's own pages
+  counts; a reload and a back or forward step do not (contract § 2).
 - **Local only**: the last 50 events with their order and times, shown on the Metrics page.
   There is no device or session identifier anywhere.
 
@@ -96,7 +96,9 @@ build; `npm run build` puts the default back.
 
 ## Known limits
 
-- Two tabs opened in the same instant on a new day can each count the region.
+- Two tabs opened in the same instant on a new day can each count the region. Clearing and
+  using the site again the same day counts it again.
+- A move by back or forward, and a link opened in a new tab, are not counted.
 - The gate runs Chrome only. Largest contentful paint is proved against a fake browser, not
   a real one: a real page would have to be hidden or wait ten seconds.
 - A page restored from the back/forward cache now counts as a page view. Before 2026-12-04

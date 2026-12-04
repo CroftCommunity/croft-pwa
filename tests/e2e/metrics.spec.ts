@@ -117,8 +117,9 @@ test('the visitor\'s own choice beats the privacy signal, and lasts', async ({ p
   await page.reload();
   await expect(page.locator(part('sharing-state'))).toHaveText('Sharing is on because you turned it on.');
   await expect(page.locator(part('last-attempt'))).toContainText('sent');
-  // Only the visit made after choosing: the first was counted while sharing was off.
-  expect(reports.map((r) => r.counts)).toEqual([{ page_metrics: 1 }]);
+  // Only the visit made after choosing: the first was counted while sharing was off. The
+  // day's region is counted once more now that sharing is on, so the day is not missing.
+  expect(reports.map((r) => r.counts)).toEqual([{ page_metrics: 1, active_day__europe: 1 }]);
   await expect(page.locator(count('page_metrics'))).toContainText('not shared 1');
 });
 

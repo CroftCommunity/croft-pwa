@@ -38,7 +38,7 @@ test('a move between two declared pages is counted; a reload and an undeclared p
   await expect(page.locator('[data-tally="previous-page"]')).toContainText('never sent');
 });
 
-test('going back and then forward counts the move again', async ({ page }) => {
+test('going back and forward counts the pages and no move; the next link counts', async ({ page }) => {
   await page.goto('/index.html');
   await nav(page, 'Guide').click();
   await expect(page).toHaveURL(/user-guide\.html$/);
@@ -46,10 +46,16 @@ test('going back and then forward counts the move again', async ({ page }) => {
   await expect(page).toHaveURL(/index\.html$/);
   await page.goForward();
   await expect(page).toHaveURL(/user-guide\.html$/);
+  await nav(page, 'Home').click();
+  await expect(page).toHaveURL(/index\.html$/);
+  await nav(page, 'Guide').click();
+  await expect(page).toHaveURL(/user-guide\.html$/);
   await openMetrics(page);
 
+  // Two links from home to the guide; the back and the forward step added pages only.
   expect(await total(page, 'nav_home__to__guide')).toBe(2);
-  expect(await total(page, 'page_home')).toBe(2);
+  expect(await total(page, 'page_home')).toBe(3);
+  expect(await total(page, 'page_guide')).toBe(3);
 });
 
 test('a page opened by its address, not from this site, is counted with no move', async ({ page }) => {

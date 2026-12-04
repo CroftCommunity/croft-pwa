@@ -129,3 +129,20 @@ install a subfolder). Until this lands, audit check 47e NOTEs the repo every run
       `src/crypto/vault.ts`, `src/crypto/sealedbox.ts`) are register rows in SHARED-CODE.md
       § Register of copies. Once the package exists they become the canonical home and
       bluebird + fun consume them; flip the register rows in the same landing.
+
+## 4. A PR preview shares the published site's stored usage counts
+
+Found by the review of tally increment 1.4 (2026-12-04), present since the site began
+sending (2026-12-03). A preview is served at
+`https://croftcommunity.github.io/croft-pwa/pr-preview/pr-<N>/`, the same origin as the
+published site, and the library's storage keys are named for the app only
+(`tally:croft-pwa:counts`). So a visit to a preview is counted into the same stored
+counts, and the published site's next report sends it. A preview sends nothing itself
+(its build has no receiver). Who is affected: someone who opens a preview and the
+published site in the same browser, which today is the owner and reviewers.
+
+**Shape of the fix:** a build with no receiver set keeps its counts under a different
+name (a storage prefix option on `createTally`, set from `tools/tally-endpoint.mjs`), so
+a preview's counts and choices never meet the published site's. Test: two builds served
+side by side on one origin, a visit to each, and the published build's report carries
+only its own.

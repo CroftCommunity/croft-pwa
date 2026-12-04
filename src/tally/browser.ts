@@ -2,7 +2,9 @@
 // browser: how this page was reached, counting a page that is restored without its script
 // running again, and the three common timings (docs/TALLY-CONTRACT.md § 2). Every function
 // takes the window as a parameter and never throws into the page.
+import type { TallyRegistry } from './contract.js';
 import type { Arrival, ArrivalType } from './kinds.js';
+import type { PageName, Tally } from './tally.js';
 
 interface TimingEntry {
   readonly name?: string;
@@ -65,14 +67,15 @@ export function browserArrival(win: PageWindow, options: ArrivalOptions = {}): A
  * Count this page view now, and again each time the page is restored from the back/forward
  * cache: a restored page runs no script, so nothing else would count it or the move to it.
  */
-export function watchPage<N extends string>(
-  tally: { arrive(name: N, arrival?: Arrival): void },
-  name: N,
+export function watchPage<R extends TallyRegistry>(
+  tally: Tally<R>,
+  name: PageName<R>,
   win: PageWindow,
   options: ArrivalOptions = {},
 ): void {
   tally.arrive(name, browserArrival(win, options));
   win.addEventListener('pageshow', (event) => {
+    // A restore is a back or forward step: the page is counted, a move is not.
     if (event.persisted === true) tally.arrive(name, { type: 'back_forward', fromSameSite: false });
   });
 }
@@ -112,11 +115,14 @@ export function commonTimings(tally: { time(name: string, ms: number): void }, w
     if (end > 0) tally.time('time_load', end);
   });
 
+  // A page put in the background before it painted paints when the visitor comes back:
+  // that wait is theirs, so it is not recorded.
+  let wasHidden = false;
   observe('paint', (entries, observer) => {
     const first = entries.find((entry) => entry.name === 'first-contentful-paint');
     if (first?.startTime === undefined) return;
     observer.disconnect();
-    tally.time('time_fcp', first.startTime);
+    if (!wasHidden) tally.time('time_fcp', first.startTime);
   });
 
   let largest: number | null = null;
@@ -134,7 +140,9 @@ export function commonTimings(tally: { time(name: string, ms: number): void }, w
     if (largest !== null) tally.time('time_lcp', largest);
   };
   win.document.addEventListener('visibilitychange', () => {
-    if (win.document.visibilityState === 'hidden') settle();
+    if (win.document.visibilityState !== 'hidden') return;
+    wasHidden = true;
+    settle();
   });
   afterLoad(() => void win.setTimeout(settle, LCP_SETTLE_MS));
 }
