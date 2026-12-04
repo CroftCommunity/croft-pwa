@@ -7,7 +7,7 @@
 import { mountShell } from '../nav';
 import { registerServiceWorker } from '../sw-register';
 import { log } from '../log';
-import { tally } from '../tally-app';
+import { pageView } from '../tally-app';
 import { resolveHandle, AtprotoReadError } from '../atproto/read';
 import { createWalker, createFetchTransport, indexedDbStore, type Ring, type RingId, type HostState, type Progress, type Walker } from 'croft-pwa/pds-walker';
 
@@ -137,7 +137,7 @@ function hosts(): HTMLElement {
 
 const app = document.getElementById('#app'.slice(1));
 if (app === null) throw new Error('#app missing');
-tally.record('page_rings');
+pageView('page_rings');
 const content = el('div');
 const grid = el('div', 'ring-grid');
 for (const spec of DEFAULT_CARDS) grid.append(card(spec));

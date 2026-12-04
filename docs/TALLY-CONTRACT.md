@@ -96,7 +96,9 @@ be a new contract version.
 `time_load` (navigation `loadEventEnd`), `time_fcp` (first contentful paint), `time_lcp`
 (largest contentful paint, final value when the page is first hidden or 10 s after load,
 whichever is first). `first-paint` is Chromium-only and is not used. A browser that does not
-expose an entry records nothing for it.
+expose an entry records nothing for it. A page that starts in the background records none of
+the three: its paint waits for the visitor to bring the tab forward, not for the app. A value
+that is not a duration (negative, infinite, not a number) is not counted in any bucket.
 
 **Regions:** `africa`, `americas`, `asia`, `europe`, `pacific`, `other`. The client takes
 `Intl.DateTimeFormat().resolvedOptions().timeZone`, and if it has the form `<word>/<rest>`
@@ -114,7 +116,35 @@ looks `<word>` up in this closed table; anything else is `other`:
 *Why a table:* D5/D7 measured ten first words across 418 zones; `Arctic` is one town;
 Chromium reports `+00:00` for a `GMT` setting and both engines report a bare `UTC`.
 `active_day__<region>` goes up by one the first time the app is used on a UTC day, and not
-again that day.
+again that day. "Used" is the first count of any kind. The day is kept on the device with
+the counts and removed by clear (§ 5), so a device that clears and is used again the same
+day is counted twice that day. A day first counted while sharing was off is counted once
+more if sharing is on later that day; the first stays on the device. At a week or month
+grain a device's report therefore carries how many days in the period it was used.
+
+**When a move counts.** The client remembers, in the tab's own storage, the last page of the
+app shown in that tab; it is shown to the user and never sent. Arriving at a page counts
+`nav_<previous>__to__<this>` when that name is declared, with these rules:
+
+| Arrival | Counts |
+|---|---|
+| A fresh navigation from one of the app's own pages | the move |
+| A fresh navigation that did not come from one of the app's own pages | nothing |
+| A reload | nothing |
+| A back or forward step, whether the page is loaded again or restored | nothing |
+| The page already remembered | nothing |
+
+*Why a back or forward step counts nothing:* the browser's history can hold another site
+between the remembered page and this one (guide, another site, home by its address, back
+twice), and the client cannot tell. A move is counted only when it is known. The remembered
+page is still updated, so the next link from there counts. A page that is not counted (an
+expired one) is remembered too, so a move is never paired across it.
+
+A page restored from the back/forward cache runs no script; the client counts the page view
+when it is shown. An app on an origin it shares with other sites tells the client which
+directory is its own, so a visit from a neighbour is not a move. A link opened in a new tab
+starts with nothing remembered and counts no move. If the tab's storage cannot be written,
+no move is counted.
 
 ## 3. The registry an app publishes
 
@@ -230,11 +260,15 @@ by orders of magnitude, a spike in reports from nowhere) and removed with `forge
 - **Sharing off:** everything recorded so far is marked not-to-be-sent, whatever turned
   sharing off (the visitor, the privacy signal, another tab). **Clear:** everything the
   client stored for the app is removed (counts, what was confirmed, a report awaiting its
-  answer, the local event list), except the sharing choice. Removing only the unconfirmed
+  answer, the local event list, the day the region was last counted, and this tab's
+  remembered page), except the sharing choice. Another open tab keeps its own remembered
+  page until it closes: a tab's storage cannot be reached from outside it. Removing only the unconfirmed
   counts is not possible without also forgetting what was confirmed: what is waiting is
   the difference between the two.
 - **The sharing choice** is stored as `on` or `off` under `tally:<app>:sharing`; the
-  counts and sends under `tally:<app>:counts` and `tally:<app>:sends`.
+  counts and sends under `tally:<app>:counts` and `tally:<app>:sends`; the day the region
+  was last counted under `tally:<app>:day`; and, in the tab's own storage, the remembered
+  page under `tally:<app>:previous`.
 - **Privacy signal:** `navigator.globalPrivacyControl === true` sets the default to off when
   the user has made no choice. D7: the property is absent in Chromium 149 and present in
   WebKit 26.5 and Firefox 151, so tests set it explicitly.

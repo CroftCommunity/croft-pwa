@@ -14,7 +14,7 @@ import { currentTheme, toggleTheme, type Theme } from '../theme';
 import { VERSION } from '../version';
 import { log } from '../log';
 import { sharingSentence } from 'croft-pwa/tally';
-import { tally, sharing } from '../tally-app';
+import { sharing, pageView } from '../tally-app';
 
 const CROFT_HOME = 'https://croft.ing';
 
@@ -128,7 +128,7 @@ function content(): HTMLElement {
 
 const app = document.getElementById('app');
 if (!app) throw new Error('settings: #app not found');
-tally.record('page_settings');
+pageView('page_settings');
 mountShell(app, content());
 registerServiceWorker();
 log.info('shell mounted', 'settings');

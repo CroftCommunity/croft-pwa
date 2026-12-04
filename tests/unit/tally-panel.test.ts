@@ -54,6 +54,12 @@ function stage(options: { headingLevel?: 2 | 3 | 4; defaultOn?: boolean } = {}):
     removeItem: (key: string) => void data.delete(key),
   };
   const clock = { now: NOON };
+  const tabData = new Map<string, string>();
+  const tab: StoragePort = {
+    getItem: (key) => tabData.get(key) ?? null,
+    setItem: (key, value) => void tabData.set(key, value),
+    removeItem: (key) => void tabData.delete(key),
+  };
   const sent: Report[] = [];
   const state = { signal: false };
   const sharing = createSharing({
@@ -66,6 +72,7 @@ function stage(options: { headingLevel?: 2 | 3 | 4; defaultOn?: boolean } = {}):
   const tally = createTally({
     registry: REGISTRY,
     storage,
+    session: tab,
     sharing: sharing.on,
     now: () => clock.now,
     makeTicket: () => `T${String((n += 1)).padStart(21, '0')}`,
@@ -213,6 +220,17 @@ describe('what is counted, and what was counted', () => {
     const events = [...s.root.querySelectorAll('[data-tally="event"]')].map((li) => li.textContent ?? '');
     expect(events.map((line) => line.split(' ')[1])).toEqual(['feature_theme', 'page_home']);
     expect(s.root.textContent).toContain('never part of a report');
+  });
+
+  it('shows the page it remembers for counting moves, and says it is never sent', () => {
+    const s = stage();
+    expect(s.q('previous-page')).toBeNull();
+    s.tally.arrive('page_home', { type: 'navigate', fromSameSite: true });
+    s.redraw();
+    expect(s.text('previous-page')).toContain('home');
+    expect(s.text('previous-page')).toContain('never sent');
+    s.need('clear').click();
+    expect(s.q('previous-page')).toBeNull();
   });
 });
 

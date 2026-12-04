@@ -6,7 +6,7 @@ import { registerServiceWorker } from '../sw-register';
 import { log } from '../log';
 import { renderPanel } from 'croft-pwa/tally';
 import { REGISTRY } from '../tally-registry';
-import { tally, sharing, firstFlush, destination } from '../tally-app';
+import { tally, sharing, firstFlush, destination, pageView } from '../tally-app';
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -49,7 +49,7 @@ function content(): HTMLElement {
 
 const app = document.getElementById('app');
 if (!app) throw new Error('metrics: #app not found');
-tally.record('page_metrics');
+pageView('page_metrics');
 mountShell(app, content());
 registerServiceWorker();
 log.info('shell mounted', 'metrics');

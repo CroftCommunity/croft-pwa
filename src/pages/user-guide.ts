@@ -4,11 +4,11 @@ import { registerServiceWorker } from '../sw-register';
 import { log } from '../log';
 import { GUIDE } from './guide-content';
 import { renderGuide } from './user-guide-view';
-import { tally } from '../tally-app';
+import { pageView } from '../tally-app';
 
 const app = document.getElementById('app');
 if (!app) throw new Error('user-guide: #app not found');
-tally.record('page_guide');
+pageView('page_guide');
 mountShell(
   app,
   renderGuide(GUIDE, {

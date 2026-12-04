@@ -3,7 +3,7 @@
 import { mountShell } from '../nav';
 import { registerServiceWorker } from '../sw-register';
 import { log } from '../log';
-import { tally } from '../tally-app';
+import { pageView } from '../tally-app';
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -97,7 +97,7 @@ function content(): HTMLElement {
 
 const app = document.getElementById('app');
 if (!app) throw new Error('reference: #app not found');
-tally.record('page_standards');
+pageView('page_standards');
 mountShell(app, content());
 registerServiceWorker();
 log.info('shell mounted', 'reference');
