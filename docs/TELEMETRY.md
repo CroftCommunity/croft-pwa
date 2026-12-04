@@ -37,18 +37,28 @@ already has it does not add it twice.
 - **When**: on page load and on return to view, never as the page is put away; today's
   report at most every five minutes after a confirmed send; older days at once. One tab
   sends at a time (a browser-wide lock). Nothing is sent unless the report was stored first.
-- **Sharing** (`src/tally-consent.ts` here): counting is always on and always shown. What is
-  counted while sharing is off is never sent, and turning sharing off withdraws whatever was
-  waiting. Default off in croft-pwa today; the default, the privacy signal and a clear
-  control become the library's in the next increment.
+- **Sharing** (`createSharing`, `src/tally/sharing.ts`): counting is always on and always
+  shown. Whether reports are sent is decided by, in order: the visitor's own choice, stored
+  as `on` or `off`; the browser's Global Privacy Control signal, which means off; the app's
+  default, which is **on**. The page says which of the three is in force. What is counted
+  while sharing is off is never sent, and sharing going off for any reason withdraws
+  whatever was waiting. A choice that cannot be stored holds for the page and says so.
+- **Clear** (`tally.clear()`): removes everything the library stored for the app except the
+  sharing choice.
+- **The panel** (`renderPanel`, with `croft-pwa/tally/panel.css`): the whole disclosure as
+  one element an app mounts. croft-pwa's Metrics page is that element; Settings has a "Usage
+  data" entry that says the same sentence and links to it.
 - **Local only**: the last 50 events with their order and times, shown on the Metrics page.
   There is no device or session identifier anywhere.
 
 ## What runs here today
 
 The published site sends to the receiver at `tally.croft.ing` (croft-stack, crate
-`croft-tally`; since 2026-12-03), and only when sharing is on, which is still off until a
-visitor turns it on. The Metrics page shows the registry, this device's counts by day and
+`croft-tally`; since 2026-12-03) when sharing is on. Sharing is on by default, with no
+first-visit prompt: the disclosure and the off switch are on the Metrics page, reached
+from Settings (owner decision, roadmap R11). A visitor who used the earlier switch keeps
+that choice (`src/tally-carry-choice.ts`); what was counted before the default changed
+stays on the device. The Metrics page shows the registry, this device's counts by day and
 what became of each, the exact next report, and names the host a report goes to. The gate's
 build and every PR preview have no receiver set: they use the console transport, a report is
 written to the console with the `[tally]` tag, and nothing leaves the device.
@@ -77,6 +87,11 @@ build; `npm run build` puts the default back.
 ## Known limits
 
 - Two tabs recording in the same instant can lose one count (never double one).
+- Clear, in the same instant as another tab is recording, can bring the cleared counts back
+  with no record of what was sent; they are then sent a second time. Closing it needs a
+  stored generation number. Pinned by a test (`tally-core.test.ts`, "ACCEPTED RACE").
+- A tab left open from before sharing became the default keeps the old code until it is
+  reloaded: it says sharing is off and records locally.
 - A reply lost just before the receiver restarts is added twice on retry: the receiver keeps
   tickets in memory only (contract § 6).
 - The HTTP transport is proved in the gate against a fake receiver built on the contract's

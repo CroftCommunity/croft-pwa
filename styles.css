@@ -157,6 +157,12 @@ main {
   min-height: 44px;
   border: var(--stroke) solid transparent;
 }
+/* A link that looks like a button is inline by default, so min-height would not apply. */
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
 .btn-primary {
   background: var(--accent);
   color: var(--accent-ink);
