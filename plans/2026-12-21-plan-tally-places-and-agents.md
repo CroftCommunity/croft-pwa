@@ -1,0 +1,241 @@
+# Plan — tally: sub-regions in place of six regions, and three counts of the browser's own description
+
+**Status:** DRAFT, pass 1 written 2026-12-21. Nothing is built. The gap-analysis step, pass 2
+(independent review) and pass 3 have not run. Four questions are the owner's (§ Open
+Questions); two of them are words a visitor reads.
+
+Parent: `discovery/alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md`. Contract:
+`docs/TALLY-CONTRACT.md` (version 2). Base: croft-pwa `origin/main` `d469bdc`; croft-stack
+`origin/main` at the commit that carries croft-tally 0.2.1.
+
+## The problem
+
+The overview page (`https://tally.croft.ing/overview/`, croft-tally 0.2.0) shows where use
+comes from as six regions, and says nothing about what kind of device or browser the apps
+are used on. The owner, 2026-12-21, walking the open questions:
+
+- On a finer geographic view, offered six regions (A), 15 to 20 sub-regions (B) or countries
+  (C): "if we can do B fine, and I'd also like to include some representation of user agent
+  along w/ the representatino of tiem zone".
+- On how the user agent is represented, offered three separate once-a-day counts not combined
+  with anything (A), one combined count (B), or combined with sub-region (C): "A".
+
+So two additions, both made the way the region counter already is: **the browser reduces
+something it knows about itself to one word from a short closed list, and sends only that
+word, once per day of use.** The receiver still never reads a time zone, a `User-Agent`
+header or an address.
+
+1. **Place:** about seventeen sub-regions, in place of the six regions.
+2. **Agent:** three independent counts per device-day: browser family, system, device type.
+   No versions. Not combined with each other or with place.
+
+Each is a new word a person can be put in, so each is a change to what the apps disclose,
+not only to a page.
+
+## What exists (read 2026-12-21)
+
+- Contract § 2: five kinds. The region kind is declared as `active_day` and sent as
+  `active_day__<region>`, one of `africa`, `americas`, `asia`, `europe`, `pacific`, `other`,
+  taken from the first word of `Intl.DateTimeFormat().resolvedOptions().timeZone` by a
+  six-row table. It goes up by one the first time the app is used on a UTC day.
+- `src/tally/contract.ts` `REGIONS`; `src/tally/kinds.ts` `regionOf(zone)`;
+  `src/tally/tally.ts:327-345` counts the region after the first count of a day, when the
+  registry declares a metric of type `region`. The built library is 84 KB unminified in all.
+- croft-stack `croft-tally/src/contract.rs`: `REGIONS`, and a registry type enum
+  (`page`, `feature`, `timing`, `move`, `region`) that says which wire names a declared
+  metric expands to. A name with no declaration is dropped and counted as
+  `dropped_undeclared`. `judge.rs` accepts wire `"v": 2` only; a registry is `"v": 1`.
+- Both sides run the same hand-written cases, `tests/fixtures/tally/v2/fixtures.json`.
+- The contract's own rule: "Until the receiver's first release, a change is made here
+  together with its cases; after that release, a change is a new version beside this one."
+  The receiver has released (0.1.0, 0.2.0, 0.2.1).
+- Two apps send: croft-pwa and arecipe, each with `active_day` declared and disclosed
+  ("one of six broad regions"). The receiver holds a copy of each registry
+  (croft-stack `tally/deploy/registries/`), converged before a site sends a new name.
+- The overview page reads `active_day__*` for its "Active devices" tile and its "Where,
+  roughly" row (`croft-tally/overview/overview.js` `REGIONS`).
+- The system zone table here lists 418 zones with a country each
+  (`/usr/share/zoneinfo/zone.tab`). No app code reads `navigator.userAgent` today.
+
+## The design
+
+### Four new kinds, one rule
+
+| Kind | Declared as | Names on the wire | Values |
+|---|---|---|---|
+| place | `active_place` | `active_place__<place>` | the sub-regions below |
+| browser | `active_browser` | `active_browser__<browser>` | `chrome`, `safari`, `firefox`, `edge`, `other` |
+| system | `active_system` | `active_system__<system>` | `android`, `ios`, `windows`, `macos`, `linux`, `other` |
+| device | `active_device` | `active_device__<device>` | `phone`, `tablet`, `desktop` |
+
+Each follows the region counter's rule exactly: it goes up by one the first time the app is
+used on a UTC day, on the same trigger, with the same behaviour for sharing-off days and for
+clear. An app declares any subset. The existing `region` kind stays in the contract and in
+the receiver, unchanged, so nothing already stored or sent becomes invalid.
+
+**Sub-regions (seventeen):** `northern_america`, `central_america`, `caribbean`,
+`south_america`, `northern_europe`, `western_europe`, `southern_europe`, `eastern_europe`,
+`northern_africa`, `sub_saharan_africa`, `western_asia`, `central_asia`, `southern_asia`,
+`eastern_asia`, `south_eastern_asia`, `oceania`, `other`. These are the United Nations
+geoscheme's sub-regions with the four Pacific groups joined as `oceania` and the four
+sub-Saharan groups joined as one. Every one holds tens of millions of people.
+
+**How a zone becomes a sub-region.** A table in the library from each zone name to its
+sub-region, built once from the zone table (zone to country) and the geoscheme (country to
+sub-region) by a script that is kept in the repo with its two inputs named and dated, and
+whose output is a committed file a person can read. A zone not in the table, or anything
+that is not a zone name (`UTC`, `+00:00`), is `other`. The table is never fetched.
+
+**How a browser describes itself.** One pure function from what the page can read
+(`navigator.userAgentData` where it exists: its brands, platform and mobile flag; else the
+`navigator.userAgent` string, with `navigator.maxTouchPoints` to tell an iPad from a Mac) to
+the three words. The rules are written in the contract as an ordered table and pinned by
+cases, as the zone table is. The string itself is never stored, sent or logged. Known
+limits, stated in the contract and on the panel's page: a browser built on Chrome that does
+not say otherwise counts as `chrome`; every browser on an iPhone or iPad is Apple's engine
+underneath, and is counted by the name it gives.
+
+### The contract document
+
+By its own rule this is a new version: `docs/TALLY-CONTRACT.md` becomes version 3, with § 2
+extended and a note of what changed. **The report's shape does not change** (`"v": 2` on the
+wire; a report is still an app, a day, a ticket and names with numbers), and neither does
+the registry's (`"v": 1`; it gains four values for `type`). Decided by agent, for the
+reviewer to attack: the document's version and the wire's `v` are different things, and
+bumping the wire number would make every deployed page's reports refused for no change in
+their shape. The v2 cases stay and run; a `v3/` cases file adds the new kinds.
+
+### What each side does
+
+- **Library (croft-pwa `src/tally/`):** the four closed lists in `contract.ts`; the zone
+  table as its own module so an app that declares no `place` metric does not pay for it
+  (measured, not assumed: § Phase 0); `placeOf(zone)` and `agentOf(reading)` in `kinds.ts`;
+  `tally.ts` counts each declared kind beside the region; the panel needs no change, since
+  it lists what the registry declares.
+- **Receiver (croft-stack `croft-tally`):** four registry types and their value lists. No
+  new route, no new stored field. A release (0.3.0).
+- **Apps (croft-pwa site, arecipe):** each declares the four with a disclosure sentence
+  (the owner's words, Q2), and **stops declaring `active_day`** in the same change, so a
+  device is not counted in two place counters. Their usage pages say, where they describe
+  what is counted, that the device's time zone and the browser's description are each
+  reduced to one word on the device.
+- **Overview page:** "Where, roughly" shows the seventeen in a fixed west-to-east order,
+  grouped under the six continents' headings, and still shows the six-region row for days
+  before the change; an "On what" card shows the three lists. "Active devices" is the
+  place count from the change onward and the region count before it. Its caption gains:
+  "and from the browser's own description of itself, reduced to a family, a system and a
+  device type on the device."
+
+### Order of landing (the rule that has held all feature long)
+
+1. Contract v3, the cases, the library. Merged; changes no deployed site.
+2. Receiver 0.3.0 released, pinned and converged (ask, with the dry run). It now accepts
+   the new kinds and still accepts everything it did.
+3. The receiver's copies of both registries updated and converged (the same converge).
+4. croft-pwa's site, then arecipe (repinned to the library), each sending the new names.
+5. The overview page (in the 0.3.0 release, so step 2 carries it).
+
+## Reasoning
+
+- **Why new kinds and not more values for `region`.** A closed list that grows changes the
+  meaning of a name already stored. Seventeen sub-regions under a new name leaves every
+  `active_day__europe` ever counted meaning what it meant.
+- **Why the apps stop declaring `active_day`.** Two place counters for one device-day would
+  double the "active devices" figure wherever both are summed, and would disclose the same
+  fact twice at two grains.
+- **Why three counts and not one.** The owner's choice. Each alone has at most six values.
+  Joined they would be ninety, and joined with place over fifteen hundred: at today's
+  traffic that is one device per cell.
+- **Why no versions.** A version is the most identifying part of a browser's description
+  and the least useful at this scale.
+- **Why the table is built by a script and committed.** A hand-typed table of 418 rows is
+  where an error hides; a fetched one is a network dependency in a library that has none.
+- **Rejected:** deriving place from the connection's address (the receiver keeps none, by
+  contract); a country (the owner chose sub-regions; more identifying, and a zone is not a
+  country); reading the `User-Agent` header at the receiver (the contract says it is never
+  read).
+
+## Verified assumptions
+
+| Claim | How | When |
+|---|---|---|
+| The region kind's rule and code | contract § 2; `tally.ts:327-345`; `kinds.ts` | 2026-12-21 |
+| The receiver expands wire names from a registry type | `contract.rs` type enum | 2026-12-21 |
+| Wire `v` is 2 and registry `v` is 1, each checked | `judge.rs:212`, `contract.rs:333` | 2026-12-21 |
+| 418 zones, each with a country | `zone.tab` on this machine | 2026-12-21 |
+| **NOT verified:** what each engine reports for `userAgentData`, and for an iPad | Phase 0 probe on the three engines and the registered phone | — |
+| **NOT verified:** the table's size in the built library, and that an app not declaring a place does not ship it | Phase 0, measured | — |
+| **NOT verified:** every zone the three engines can report is in the table (aliases such as `Asia/Calcutta`, `US/Pacific`) | Phase 0, measured | — |
+
+## Phases (to be sized in the gap-analysis step)
+
+- **Phase 0, discovery.** D1: what `Intl` reports as a zone in each engine for a sample of
+  settings, including old alias names; the table must cover them. D2: `userAgentData` and
+  `userAgent` in Chromium, WebKit and Firefox on desktop, and Chrome on the registered
+  Android phone (with sharing off, per the standing rule); an iPad cannot be observed (no
+  iOS device is registered) and is stated as such. D3: the table's size, and tree-shaking.
+- **Phase 1, contract v3 and cases.** The document, `tests/fixtures/tally/v3/`, the judge.
+- **Phase 2, the table and the two pure functions**, each with cases on both sides of every
+  rule (a zone in each sub-region, an alias, a non-zone; each browser, system and device,
+  and the orderings that matter: Edge before Chrome, Chrome-on-iOS, an iPad that says Mac).
+- **Phase 3, the library counts them**, with the wiring test through `createTally` and the
+  report the panel shows.
+- **Phase 4, receiver 0.3.0** (croft-stack): types, cases, release.
+- **Phase 5, the overview page** (in 0.3.0): the two cards, captured and approved.
+- **Phase 6, registries, converge, sites.** External-write tier.
+- **Phase 7, the record.**
+
+## Delivery shape
+
+PRs per repo in the order of § Order of landing; merge commits; claims before landing on a
+main and before the converge; every converge asked with its dry run; previews removed after
+merge. Check visits to published sites are made with sharing off, except the one supervised
+visit per site that proves the new names arrive (owner, 2026-12-21).
+
+**Concurrency:** sequential across repos by the landing order; within croft-pwa, phases 1
+to 3 are sequential.
+
+## Documentation impact
+
+`docs/TALLY-CONTRACT.md` (v3), `docs/TELEMETRY.md`, `CHANGELOG.md`, the Metrics page copy;
+arecipe `src/tally/registry.ts`, `docs/SECURITY.md` § Usage counts, the user guide's usage
+entry, `CLAUDE.md` § Usage counts; croft-stack `croft-tally/README.md`, both registry copies,
+`CHANGELOG.md`, the deploy test's pinned name counts; CroftC `.claude/DECISIONS.md`
+(counting usage); the discovery roadmap log. Reverse search owed in the gap-analysis step.
+
+## Open Questions
+
+- **Q1 (BLOCKING for phase 1): the seventeen sub-regions.** As listed, or a different
+  grouping (for example Mexico with Northern America, or the Pacific split in two).
+- **Q2 (BLOCKING for phase 6): the disclosure sentences**, one per counter, that each app's
+  public list and usage page will carry. Proposed:
+  - place: "That the app was used on a given day, and in which of seventeen parts of the
+    world, taken from this device's time zone setting (never from its address)".
+  - browser: "That the app was used on a given day, and in which kind of browser (Chrome,
+    Safari, Firefox, Edge or another), with no version".
+  - system: "…and on which kind of system (Android, iOS, Windows, macOS, Linux or another),
+    with no version".
+  - device: "…and on a phone, a tablet or a desktop".
+- **Q3 (ADVISORY; decided by agent): browsers built on Chrome count as `chrome`** unless they
+  say otherwise; no extra families (Samsung Internet, Brave, Opera) in the first list.
+- **Q4 (ADVISORY; decided by agent): the six-region counter is retired from both apps in
+  the same change**, not run alongside.
+- Decided by agent: wire `v` stays 2; four new kinds, not more values for `region`; the
+  table committed and generated by a kept script.
+
+## Review Log
+
+### Pass 1: drafted — 2026-12-21
+
+Written by the session that built the overview, late in a long session and after context
+compaction: not a fresh context. The gap-analysis step is not yet run.
+
+## Next pass
+
+Finish pass 1 (walk Q1 and Q2, run Phase 0's probes, gap analysis), then pass 2. Paste:
+`/phase-plan pass1 /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/croft-pwa/plans/2026-12-21-plan-tally-places-and-agents.md`
+
+- Risks for pass 2 to attack first: whether three agent counts plus a place count, sent in
+  one report from one device on its first use of a day, re-identify that device to the
+  receiver in practice even though they are stored separately (they arrive together); the
+  wire `v` decision; the iPad case nobody can observe; alias zone names.
