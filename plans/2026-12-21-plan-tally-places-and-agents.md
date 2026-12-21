@@ -1,8 +1,8 @@
 # Plan — tally: sub-regions in place of six regions, and three counts of the browser's own description
 
-**Status:** DRAFT, pass 1 written 2026-12-21. Nothing is built. The gap-analysis step, pass 2
-(independent review) and pass 3 have not run. Four questions are the owner's (§ Open
-Questions); two of them are words a visitor reads.
+**Status:** DRAFT. Pass 1 written 2026-12-21; the owner's two blocking questions are
+answered (§ Open Questions) and Phase 0's local probes are run (§ Verified assumptions).
+Nothing is built. The gap-analysis step, pass 2 (independent review) and pass 3 follow.
 
 Parent: `discovery/alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md`. Contract:
 `docs/TALLY-CONTRACT.md` (version 2). Base: croft-pwa `origin/main` `d469bdc`; croft-stack
@@ -81,9 +81,13 @@ geoscheme's sub-regions with the four Pacific groups joined as `oceania` and the
 sub-Saharan groups joined as one. Every one holds tens of millions of people.
 
 **How a zone becomes a sub-region.** A table in the library from each zone name to its
-sub-region, built once from the zone table (zone to country) and the geoscheme (country to
-sub-region) by a script that is kept in the repo with its two inputs named and dated, and
-whose output is a committed file a person can read. A zone not in the table, or anything
+sub-region, built once by a script that is kept in the repo with its inputs named and
+dated, and whose output is a committed file a person can read. Its inputs: the zone table
+(zone to country), the time zone database's list of links (so an old name such as
+`Asia/Calcutta` gets the sub-region of the name it now points to: engines disagree on which
+they report), and the geoscheme (country to sub-region). A test holds the table to every
+name the three engines say they can report (the 464 measured), each either mapped or
+listed by name as `other` on purpose. A zone not in the table, or anything
 that is not a zone name (`UTC`, `+00:00`), is `other`. The table is never fetched.
 
 **How a browser describes itself.** One pure function from what the page can read
@@ -163,9 +167,12 @@ their shape. The v2 cases stay and run; a `v3/` cases file adds the new kinds.
 | The receiver expands wire names from a registry type | `contract.rs` type enum | 2026-12-21 |
 | Wire `v` is 2 and registry `v` is 1, each checked | `judge.rs:212`, `contract.rs:333` | 2026-12-21 |
 | 418 zones, each with a country | `zone.tab` on this machine | 2026-12-21 |
-| **NOT verified:** what each engine reports for `userAgentData`, and for an iPad | Phase 0 probe on the three engines and the registered phone | — |
-| **NOT verified:** the table's size in the built library, and that an app not declaring a place does not ship it | Phase 0, measured | — |
-| **NOT verified:** every zone the three engines can report is in the table (aliases such as `Asia/Calcutta`, `US/Pacific`) | Phase 0, measured | — |
+| **Engines disagree on a zone's name.** Given `Asia/Kolkata`, Chromium 149 reports `Asia/Calcutta`; WebKit 26.5 reports `Asia/Kolkata`. Likewise `Asia/Saigon` / `Asia/Ho_Chi_Minh`, `Europe/Kiev` / `Europe/Kyiv`, `Asia/Katmandu` / `Asia/Kathmandu`, `America/Godthab` / `America/Nuuk`, `America/Buenos_Aires` / `America/Argentina/Buenos_Aires`. So the table must hold the old names AND the new. | Playwright, each engine, `timezoneId` set, reading `Intl…resolvedOptions().timeZone` | 2026-12-21 |
+| What an engine can report: Chromium 418 names, WebKit and Firefox 445 each, 464 in the union. 19 of Chromium's and 27 of the others' are not in the system zone table (old aliases; `Etc/GMT±N`). Every name in the zone table is reported by at least one engine. | `Intl.supportedValuesOf('timeZone')` in each, compared with `zone.tab` (tzdata 2025b here) | 2026-12-21 |
+| Non-zones: `GMT` is reported as `+00:00` by Chromium and `UTC` by WebKit; `Etc/UTC` as `UTC` by both. These are `other`. | same probe | 2026-12-21 |
+| `navigator.userAgentData` does not exist in WebKit or Firefox, and was absent in headless Chromium on a blank page (it needs a secure context). So the rules must reach all three words from the `userAgent` string alone, and treat `userAgentData` as a refinement where present. | same probe | 2026-12-21 |
+| **NOT verified:** `userAgentData` in a real Chrome on a secure origin, desktop and Android; an iPad (no iOS device is registered) | Phase 0, on `localhost` and the registered phone with sharing off | — |
+| **NOT verified:** the table's size in the built library, and that an app not declaring a place does not ship it | Phase 0, measured when the table exists | — |
 
 ## Phases (to be sized in the gap-analysis step)
 
@@ -205,17 +212,25 @@ entry, `CLAUDE.md` § Usage counts; croft-stack `croft-tally/README.md`, both re
 
 ## Open Questions
 
-- **Q1 (BLOCKING for phase 1): the seventeen sub-regions.** As listed, or a different
-  grouping (for example Mexico with Northern America, or the Pacific split in two).
-- **Q2 (BLOCKING for phase 6): the disclosure sentences**, one per counter, that each app's
-  public list and usage page will carry. Proposed:
+- **Q1, ANSWERED by the owner 2026-12-21: the seventeen as listed** ("A"), offered beside
+  Mexico moved into Northern America, about twelve plainer groups, or his own grouping. The
+  reason given with the recommendation: a recognised standard needs no defending, and the
+  table can be generated from it with no hand edits.
+- **Q2, ANSWERED by the owner 2026-12-21: the four sentences as written, plus one line
+  under them** ("A"). The sentences, exactly:
   - place: "That the app was used on a given day, and in which of seventeen parts of the
-    world, taken from this device's time zone setting (never from its address)".
+    world, taken from this device's time zone setting (never from its address)."
   - browser: "That the app was used on a given day, and in which kind of browser (Chrome,
-    Safari, Firefox, Edge or another), with no version".
-  - system: "…and on which kind of system (Android, iOS, Windows, macOS, Linux or another),
-    with no version".
-  - device: "…and on a phone, a tablet or a desktop".
+    Safari, Firefox, Edge or another), with no version."
+  - system: "That the app was used on a given day, and on which kind of system (Android,
+    iOS, Windows, macOS, Linux or another), with no version."
+  - device: "That the app was used on a given day, and whether on a phone, a tablet or a
+    desktop."
+  - the line under them, on each app's usage page: "Each of these is worked out on this
+    device and sent as a single word. The time zone and the browser's full description are
+    never sent."
+  That a browser built on Chrome is usually counted as Chrome is said in the contract and
+  the documentation, not in the sentence a visitor reads (the owner accepted this with A).
 - **Q3 (ADVISORY; decided by agent): browsers built on Chrome count as `chrome`** unless they
   say otherwise; no extra families (Samsung Internet, Brave, Opera) in the first list.
 - **Q4 (ADVISORY; decided by agent): the six-region counter is retired from both apps in
