@@ -11,6 +11,16 @@ Contexts: site · pds-walker · tally
 
 ## 2026-12
 
+- **tally:** (2026-12-21) two wording changes in the panel, and one addition an app must
+  use to get the second. (1) With no choice made, `sharingSentence` says "Sharing is on.
+  This is the default; you can turn it off." (and the parallel sentence for a default of
+  off) where it said "Sharing is on by default. You have not chosen." (2) A build with no
+  receiver no longer says "sent" for a report that was only written to the console:
+  `renderPanel` takes an optional `delivers` (boolean, default `true`), and with `false`
+  its count lines say "logged 1", the last report reads "logged to the console at …", and
+  Clear says "what was logged". `Destination` (what `destinationFor` returns) gains
+  `delivers: boolean`, true only with a receiver; pass `delivers: destination.delivers`.
+  An app that does not pass it keeps today's words. Nothing stored or sent changes.
 - **site:** (2026-12-04) a PR preview and a local build keep their usage counts, sharing
   choice and remembered page apart from the published site's. Before, a visit to a preview
   was counted into the same stored counts and sent by the published site's next report.

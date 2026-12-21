@@ -42,7 +42,7 @@ interface Stage {
   text(name: string): string;
 }
 
-function stage(options: { headingLevel?: 2 | 3 | 4; defaultOn?: boolean } = {}): Stage {
+function stage(options: { headingLevel?: 2 | 3 | 4; defaultOn?: boolean; delivers?: boolean } = {}): Stage {
   const data = new Map<string, string>();
   const storage = {
     failWrites: false,
@@ -90,6 +90,7 @@ function stage(options: { headingLevel?: 2 | 3 | 4; defaultOn?: boolean } = {}):
     destination: 'tally.example',
     requestNote: 'Here a report is one request to tally.example.',
     ...(options.headingLevel === undefined ? {} : { headingLevel: options.headingLevel }),
+    ...(options.delivers === undefined ? {} : { delivers: options.delivers }),
   });
   document.body.replaceChildren(panel.element);
   const q = (name: string): HTMLElement | null => panel.element.querySelector<HTMLElement>(`[data-tally="${name}"]`);
@@ -123,7 +124,7 @@ const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve,
 describe('the sharing section', () => {
   it('says sharing is on by default when the visitor has not chosen', () => {
     const s = stage();
-    expect(s.text('sharing-state')).toBe('Sharing is on by default. You have not chosen.');
+    expect(s.text('sharing-state')).toBe('Sharing is on. This is the default; you can turn it off.');
     expect(s.text('sharing-toggle')).toBe('Turn sharing off');
   });
 
@@ -196,6 +197,55 @@ describe('the next report', () => {
     expect(s.text('last-attempt')).toBe(`Last report: ${D}, sent ${new Date(NOON).toISOString()}.`);
     expect(s.text(`count:${D}:page_home`)).toContain('sent 1');
     expect(s.text('next-empty')).toBe('Nothing is waiting to be sent.');
+  });
+});
+
+describe('a build with no receiver, where a report is only written to the console', () => {
+  const SENT_CLEAR = 'the counts, what was sent, and the list above.';
+  const LOGGED_CLEAR = 'the counts, what was logged, and the list above.';
+
+  async function afterOneReport(options: { delivers?: boolean }): Promise<Stage> {
+    const s = stage(options);
+    s.tally.record('page_home');
+    s.redraw();
+    s.need('send-now').click();
+    await settle();
+    expect(s.sent).toHaveLength(1);
+    return s;
+  }
+
+  it('says a count was logged, never that it was sent', async () => {
+    const s = await afterOneReport({ delivers: false });
+    expect(s.text(`count:${D}:page_home`)).toBe('page_home  logged 1');
+  });
+
+  it('says the last report was logged to the console, and when', async () => {
+    const s = await afterOneReport({ delivers: false });
+    expect(s.text('last-attempt')).toBe(`Last report: ${D}, logged to the console at ${new Date(NOON).toISOString()}.`);
+  });
+
+  it('says clear removes what was logged', async () => {
+    const s = await afterOneReport({ delivers: false });
+    expect(s.root.textContent).toContain(LOGGED_CLEAR);
+    expect(s.root.textContent).not.toContain(SENT_CLEAR);
+  });
+
+  it('keeps the other states\' words: what is not shared is still "not shared"', () => {
+    const s = stage({ delivers: false, defaultOn: false });
+    s.tally.record('page_home');
+    s.redraw();
+    expect(s.text(`count:${D}:page_home`)).toBe('page_home  not shared 1');
+  });
+
+  it.each([
+    ['not told whether it delivers', {}],
+    ['told it delivers', { delivers: true }],
+  ] as const)('a build with a receiver keeps every word (%s)', async (_name, options) => {
+    const s = await afterOneReport(options);
+    expect(s.text(`count:${D}:page_home`)).toBe('page_home  sent 1');
+    expect(s.text('last-attempt')).toBe(`Last report: ${D}, sent ${new Date(NOON).toISOString()}.`);
+    expect(s.root.textContent).toContain(SENT_CLEAR);
+    expect(s.root.textContent).not.toContain('logged');
   });
 });
 

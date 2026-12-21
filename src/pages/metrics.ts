@@ -38,6 +38,7 @@ function content(): HTMLElement {
     registry: REGISTRY,
     destination: destination.label,
     requestNote: destination.requestNote,
+    delivers: destination.delivers,
     // The library's parts take this site's look; its own classes carry the layout.
     classes: { section: 'panel', button: 'btn btn-secondary', primaryButton: 'btn btn-primary', note: 'guide-note' },
   });

@@ -47,7 +47,13 @@ already has it does not add it twice.
   sharing choice.
 - **The panel** (`renderPanel`, with `croft-pwa/tally/panel.css`): the whole disclosure as
   one element an app mounts. croft-pwa's Metrics page is that element; Settings has a "Usage
-  data" entry that says the same sentence and links to it.
+  data" entry that says the same sentence and links to it. With no choice made and no
+  privacy signal the sentence is "Sharing is on. This is the default; you can turn it off."
+  The panel says a count or a report was "sent" only where a receiver got it: an app passes
+  `delivers` (from `destinationFor(…).delivers`, false when there is no receiver), and the
+  panel then says "logged" (`page_home  logged 1`; "Last report: 2026-12-21, logged to the
+  console at …"). Left out, `delivers` is true. The stored record and the report are the
+  same either way; only the words differ.
 - **Timings** (`tally.time`, `tally.timer`, `commonTimings`): a duration is counted in one of
   seven fixed ranges, never as the number itself. An app turns on the three common ones
   (load, first contentful paint, largest contentful paint) by declaring them.
@@ -71,7 +77,8 @@ that choice (`src/tally-carry-choice.ts`); what was counted before the default c
 stays on the device. The Metrics page shows the registry, this device's counts by day and
 what became of each, the exact next report, and names the host a report goes to. The gate's
 build and every PR preview have no receiver set: they use the console transport, a report is
-written to the console with the `[tally]` tag, and nothing leaves the device.
+written to the console with the `[tally]` tag, nothing leaves the device, and the Metrics
+page says "logged" where the published site says "sent".
 
 Where a build sends is fixed when it is built, by the `TALLY_ENDPOINT` environment variable
 (the library's `readTallyEndpoint` reads and checks it and its `destinationFor` acts on it,

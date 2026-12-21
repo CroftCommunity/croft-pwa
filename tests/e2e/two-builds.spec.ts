@@ -95,3 +95,22 @@ test('a link inside the published site is still a move', async ({ page, baseURL 
   await expect.poll(() => posted.length).toBe(2);
   expect(posted[1]?.counts['nav_home__to__guide']).toBe(1);
 });
+
+test('the published build says "sent"; the preview, which only writes to the console, says "logged"', async ({ page }) => {
+  const posted = await receiver(page);
+  const day = new Date().toISOString().slice(0, 10);
+  const count = `[data-tally="count:${day}:page_metrics"]`;
+  const last = '[data-tally="last-attempt"]';
+
+  await page.goto('/metrics.html');
+  await expect.poll(() => posted.length).toBe(1);
+  await expect(page.locator(last)).toHaveText(new RegExp(`^Last report: ${day}, sent \\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z\\.$`));
+  await expect(page.locator(count)).toContainText('sent 1');
+  await expect(page.locator('.tally-panel')).not.toContainText('logged');
+
+  await page.goto(`${PREVIEW}/metrics.html`);
+  await expect(page.locator(last)).toHaveText(new RegExp(`^Last report: ${day}, logged to the console at \\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z\\.$`));
+  await expect(page.locator(count)).toContainText('logged 1');
+  await expect(page.locator(count)).not.toContainText('sent');
+  expect(posted).toHaveLength(1);
+});
