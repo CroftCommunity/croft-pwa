@@ -168,7 +168,7 @@ their shape. The v2 cases stay and run; a `v3/` cases file adds the new kinds.
 | Wire `v` is 2 and registry `v` is 1, each checked | `judge.rs:212`, `contract.rs:333` | 2026-12-21 |
 | 418 zones, each with a country | `zone.tab` on this machine | 2026-12-21 |
 | **Engines disagree on a zone's name.** Given `Asia/Kolkata`, Chromium 149 reports `Asia/Calcutta`; WebKit 26.5 reports `Asia/Kolkata`. Likewise `Asia/Saigon` / `Asia/Ho_Chi_Minh`, `Europe/Kiev` / `Europe/Kyiv`, `Asia/Katmandu` / `Asia/Kathmandu`, `America/Godthab` / `America/Nuuk`, `America/Buenos_Aires` / `America/Argentina/Buenos_Aires`. So the table must hold the old names AND the new. | Playwright, each engine, `timezoneId` set, reading `Intl…resolvedOptions().timeZone` | 2026-12-21 |
-| What an engine can report: Chromium 418 names, WebKit and Firefox 445 each, 464 in the union. 19 of Chromium's and 27 of the others' are not in the system zone table (old aliases; `Etc/GMT±N`). Every name in the zone table is reported by at least one engine. | `Intl.supportedValuesOf('timeZone')` in each, compared with `zone.tab` (tzdata 2025b here) | 2026-12-21 |
+| What an engine can report: Chromium 418 names, WebKit and Firefox 445 each, 464 in the union. 19 of Chromium's and 27 of the others' are not in the system zone table (old aliases; `Etc/GMT±N`). Every name in the zone table is reported by at least one engine. | `Intl.supportedValuesOf('timeZone')` in each, compared with `zone.tab` (tzdata 2026f here; `tzdata.zi` there lists 253 links) | 2026-12-21 |
 | Non-zones: `GMT` is reported as `+00:00` by Chromium and `UTC` by WebKit; `Etc/UTC` as `UTC` by both. These are `other`. | same probe | 2026-12-21 |
 | `navigator.userAgentData` does not exist in WebKit or Firefox, and was absent in headless Chromium on a blank page (it needs a secure context). So the rules must reach all three words from the `userAgent` string alone, and treat `userAgentData` as a refinement where present. | same probe | 2026-12-21 |
 | **NOT verified:** `userAgentData` in a real Chrome on a secure origin, desktop and Android; an iPad (no iOS device is registered) | Phase 0, on `localhost` and the registered phone with sharing off | — |
@@ -245,10 +245,44 @@ entry, `CLAUDE.md` § Usage counts; croft-stack `croft-tally/README.md`, both re
 Written by the session that built the overview, late in a long session and after context
 compaction: not a fresh context. The gap-analysis step is not yet run.
 
+### Pass 1: owner walk and local probes — 2026-12-21
+
+Q1 and Q2 walked one per message and answered ("A" to each); the answers are written into
+§ Open Questions with the options that were offered. Phase 0's local probes were run on the
+three engines Playwright carries (Chromium 149, WebKit 26.5, Firefox 151) on blank pages:
+the zone-name and self-description rows of § Verified assumptions. Firefox refused the old
+alias names as a setting, so its reporting of them is not measured.
+
+### Pass 1: Gap-analysis step — 2026-12-21
+
+Reverse search terms over croft-pwa, arecipe, croft-stack, fun, `discovery/alpha/plans` and
+`CroftC/.claude` (shared checkouts at their mains, plans and session trails excluded):
+`active_day` 29 files, `REGIONS` 11 (three of them arecipe's unrelated seasonality
+regions), "six broad regions" / "six regions" 14, `regionOf` 5.
+Base: croft-pwa `d469bdc`.
+**Found:**
+- croft-stack keeps its OWN COPY of the cases and the example registry
+  (`croft-tally/tests/fixtures/fixtures.json`, `registry.example.json`), a registered copy
+  (`CroftC/.claude/SHARED-CODE.md`). The plan said "both sides run the same file" as if it
+  were one file. A `v3/` cases file here means a second copy there, in the receiver's phase,
+  with the register's row updated.
+- The receiver's tests pin name counts per app (`tally_deploy.rs`: 43 and 96 wire names).
+  Retiring `active_day` (6 names) and adding four kinds (17 + 5 + 6 + 3 = 31) moves each by
+  +25; both numbers and their comments change in the registry-copy step.
+- The overview page has the six regions in three files (`overview.js`, `index.html`'s
+  caption, `capture.mjs`'s fixture) and its tests in a fourth.
+- Apps' own tests pin `active_day` and the phrase "six broad regions" (arecipe six files,
+  croft-pwa nine). Each app's change carries them.
+- fun does not count yet: nothing to change there, and M6 should start from the new kinds.
+**Concurrency:** no changes; sequential by the landing order.
+**Changed:** this entry; § The design now names the links input and the 464-name test.
+**Confirmed:** no file outside the three repos names the region counter; nothing reads
+`navigator.userAgent` today.
+
 ## Next pass
 
-Finish pass 1 (walk Q1 and Q2, run Phase 0's probes, gap analysis), then pass 2. Paste:
-`/phase-plan pass1 /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/croft-pwa/plans/2026-12-21-plan-tally-places-and-agents.md`
+Pass 2 (independent review), then pass 3. Paste:
+`/phase-plan pass2 /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/croft-pwa/plans/2026-12-21-plan-tally-places-and-agents.md`
 
 - Risks for pass 2 to attack first: whether three agent counts plus a place count, sent in
   one report from one device on its first use of a day, re-identify that device to the
