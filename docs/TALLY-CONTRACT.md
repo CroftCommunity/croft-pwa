@@ -292,6 +292,15 @@ an arrival-time record. What an operator needs is in the counters, which have no
 A receiver that cannot store a report (its store is busy, or its ticket memory is full)
 answers 503 and remembers nothing; the client keeps the report.
 
+**Who can read the totals.** Reading is outside this contract, which is about what an app
+sends and what is kept. For the record, the receiver that implements it (croft-stack
+`croft-tally`) offers three reads of the same `(app, period, name) → count` rows and
+nothing more: a public file per app, written daily, of finished periods with every count
+under a floor shown as "fewer than N"; the operator's own command on the host; and, since
+its 0.2.0 (2026-12-21), one route that returns exact counts to a signed-in account on a
+short list, behind a page at `/overview/`. None of them can show what § 6 says is never
+kept, because it is not there to show. The route that takes reports still cannot read.
+
 ## 7. The cases file
 
 `tests/fixtures/tally/v2/fixtures.json` is read by this repo's tests and by the receiver's.
