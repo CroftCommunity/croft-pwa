@@ -1,8 +1,9 @@
 # Plan — tally: sub-regions in place of six regions, and three counts of the browser's own description
 
-**Status:** DRAFT. Pass 1 written 2026-12-21; the owner's two blocking questions are
-answered (§ Open Questions) and Phase 0's local probes are run (§ Verified assumptions).
-Nothing is built. The gap-analysis step, pass 2 (independent review) and pass 3 follow.
+**Status:** DRAFT, NOT READY. Pass 2 (two independent reviews, 2026-12-21) found that the
+design as written does not deliver what the owner chose: § Pass 2 in the Review Log. Six
+questions it raised are the owner's and are being walked; the design sections above the
+Review Log are NOT yet rewritten to match and must not be built from. Nothing is built.
 
 Parent: `discovery/alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md`. Contract:
 `docs/TALLY-CONTRACT.md` (version 2). Base: croft-pwa `origin/main` `d469bdc`; croft-stack
@@ -279,9 +280,82 @@ Base: croft-pwa `d469bdc`.
 **Confirmed:** no file outside the three repos names the region counter; nothing reads
 `navigator.userAgent` today.
 
+### Pass 2: independent review — 2026-12-21
+
+Two reviewers in fresh contexts, given the plan, the code of all three repos and the method
+file, and not the author's conclusions. Both read code; neither ran or changed anything.
+
+**Privacy and the contract. One blocker.**
+
+- **B1. The four words arrive and are stored together, so "three separate counts, not
+  combined" does not hold at this traffic.** A device's first report of a day carries every
+  waiting name (`ledger.ts:139`); the receiver writes a report as one transaction
+  (`service.rs:205`); the overview serves exact rows including today, so two reads minutes
+  apart, each family up by one, is one device's place, browser, system, device and the pages
+  it opened; and the public file writes zero exactly and 1 to 4 as "fewer than 5"
+  (`publish.rs:27-31`), so on a one-device day the non-zero names ARE that device's tuple,
+  in public. About 1,530 cells against a handful of devices a day. Splitting the counts
+  into separate reports does not help: the day's marginals still give the tuple. What does:
+  sending place plus exactly ONE of the three agent kinds, chosen at random per device-day
+  (each agent count becomes a one-in-three sample; shares stay unbiased; the combination
+  never leaves the device), and a floor that hides non-zero presence for these kinds on the
+  overview and in the public file. **The owner's question (QA below).**
+- S1. The line the owner approved under the four sentences is false as worded: the
+  `User-Agent` header travels with the same request (contract line 69). **Owner's (QB).**
+- S2. Sentences already shown that become untrue: the panel's "nothing about you or this
+  device" (`panel.ts:131-133`) and "your browser's name … not in the report" (`:154-156`);
+  arecipe's "arecipe sends nothing about you" (`src/pages/settings.ts:406`) and
+  `docs/SECURITY.md:203,224`; contract `:69`, `:286`; `docs/TELEMETRY.md:60-62`. The plan
+  said the panel needs no change. It does.
+- S7. Nothing tells a visitor who left sharing on that four new facts are now sent: the
+  panel lists the registry with no "new" marker and records nothing about what was seen.
+  **Owner's (QC).**
+- S8. Drop `userAgentData`: it exists in one engine, needs a secure context, and its
+  brands would make two code paths disagree. An ordered rule table from the string alone
+  was proposed; its judgement calls are the **owner's (QE)**.
+- N1. "Tens of millions of people" was the wrong population: for these apps several
+  sub-regions will sit at zero or one, and `other` is a small distinctive bin, not a refuge.
+
+**Feasibility and delivery. Three blockers.**
+
+- B1. Removing `active_day` from the receiver's copies would drop counts already on
+  devices (unsent counts live 35 days; cached old bundles keep producing them; the receiver
+  drops an undeclared name and the client then marks it refused for good). The copies keep
+  `active_day` for at least 35 days after each site's change, a deliberate divergence
+  recorded in `SHARED-CODE.md`, with a dated removal step. Pinned counts move by +31.
+- B2. The deployed receiver (0.2.1) will not START on a registry with an unknown `type`
+  (`contract.rs:374`, `main.rs:56-58`). So: code and release first with the delivered
+  copies untouched; then ONE commit carrying the pin and both copies; rollback is that
+  whole commit, never the pin alone.
+- B3. Phases were unsized. A ten-phase list with write-sets was proposed and is adopted
+  when the design is rewritten.
+- S1. "An app that declares no place does not pay for the table" cannot hold as designed:
+  one export, a runtime decision. Measured: about 9 KB, 3.5 KB compressed, on an 84 KB
+  library. Either every app pays it, or the app passes the function in
+  (`croft-pwa/tally/place`). **Owner's (QF), or decided by agent.**
+- S2, S3. The generator must take the zone table's country first and follow a link only for
+  a name absent from it (106 of 418 names are links to a zone in ANOTHER country: Reykjavik
+  to Abidjan, Oslo to Berlin). "No hand edits" was false: Taiwan is not in the UN list,
+  Antarctica has no sub-region, and Russia's Asian zones fall in Eastern Europe.
+  **Owner's (QD).** Inputs are committed from a named IANA release, with a test that
+  regenerating equals the committed table.
+- S4. One day stamp serves all kinds. On the day of the change a device already stamped by
+  the old bundle gets none of the new words: an undercount for a day, never a double count.
+  "Active devices" is the SUM of the old and new place counts for every day.
+- S5, S6, S7. The overview matches kinds by type, not by name prefix; seventeen tiles do not
+  fit a phone, so a ranked list; iPhone and iPad rows are "from documentation, not
+  observed" with a device-queue item; the receiver's copied cases need a second pinned file.
+
+**Sound, per both:** wire `v` staying 2; new names sent early are dropped with a 200, never
+a refused report; stored history is unaffected; the receiver's memory links nothing.
+
+**Open for the owner, to be walked one per message:** QA linkage; QB the corrected line;
+QC how a visitor learns of the new counters; QD Russia, Taiwan, Antarctica; QE ChromeOS,
+Samsung and Opera, in-app browsers; QF who pays for the table.
+
 ## Next pass
 
-Pass 2 (independent review), then pass 3. Paste:
+Walk QA to QF, rewrite the design to the answers and to pass 2, then pass 3. Paste:
 `/phase-plan pass2 /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/croft-pwa/plans/2026-12-21-plan-tally-places-and-agents.md`
 
 - Risks for pass 2 to attack first: whether three agent counts plus a place count, sent in
