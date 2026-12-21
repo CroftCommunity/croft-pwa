@@ -353,9 +353,25 @@ a refused report; stored history is unaffected; the receiver's memory links noth
 QC how a visitor learns of the new counters; QD Russia, Taiwan, Antarctica; QE ChromeOS,
 Samsung and Opera, in-app browsers; QF who pays for the table.
 
+### Owner walk after pass 2 — 2026-12-21
+
+- **QA (linkage), ANSWERED: ship as designed.** Offered: (A) place plus one of the three
+  agent kinds at random per device-day, with small non-zero counts hidden; (B) sub-regions
+  only, agent counts later; (C) as designed, accepting it, with the public file fixed;
+  (D) no agent counts. The owner, quoting the public-file example back: "I'm not worried
+  about this … at the datapoints and scale here, it's still anon enough by the time the
+  telemtry receiver sees it and crutually we are incrememtning counts server side, not
+  collecting user data". So: all four counters are sent as designed, on every device-day;
+  no sampling; no change to how the public file or the overview show small counts. The
+  reviewer's finding stands as a recorded property of the design (at a handful of devices a
+  day, a day's non-zero names can describe one device), accepted by the owner. The
+  consequence for wording is unchanged and still binding: no sentence a visitor reads may
+  say the counts cannot be related to one another or to a device; the sentences say what
+  is sent.
+
 ## Next pass
 
-Walk QA to QF, rewrite the design to the answers and to pass 2, then pass 3. Paste:
+Walk QB to QF, rewrite the design to the answers and to pass 2, then pass 3. Paste:
 `/phase-plan pass2 /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/croft-pwa/plans/2026-12-21-plan-tally-places-and-agents.md`
 
 - Risks for pass 2 to attack first: whether three agent counts plus a place count, sent in
