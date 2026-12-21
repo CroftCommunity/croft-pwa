@@ -47,7 +47,7 @@ Contexts: site · pds-walker · tally
   Behaviour changes: sharing that is off for any reason withdraws what was waiting, without
   `stopSharing()` being called; a period more than 35 days old is removed even when nothing
   in it was unsent. Contract § 5 says what clear removes.
-- **site · tally:** (2026-12-03) the published site sends usage reports to
+- **site:** (with tally) (2026-12-03) the published site sends usage reports to
   `https://tally.croft.ing/v1/report`, for visitors who have turned sharing on (it is still
   off by default). The Metrics page names the host and says a request is made. PR previews
   and the gate's build still send nothing.
