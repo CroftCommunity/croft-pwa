@@ -193,8 +193,8 @@ describe('the sentence a page shows', () => {
       { on: false, because: 'privacy-signal', saved: true },
       'Sharing is off because your browser asks sites not to share your data (Global Privacy Control). You can still turn it on.',
     ],
-    [{ on: true, because: 'default', saved: true }, 'Sharing is on by default. You have not chosen.'],
-    [{ on: false, because: 'default', saved: true }, 'Sharing is off by default. You have not chosen.'],
+    [{ on: true, because: 'default', saved: true }, 'Sharing is on. This is the default; you can turn it off.'],
+    [{ on: false, because: 'default', saved: true }, 'Sharing is off. This is the default; you can turn it on.'],
     [
       { on: false, because: 'you', saved: false },
       'Sharing is off because you turned it off. This browser could not save that choice, so it lasts only until you leave this page.',

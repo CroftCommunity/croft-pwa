@@ -1,7 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 
 // The Metrics page is the library's exported panel (croft-pwa/tally), on the gate's build:
-// no receiver is set, so a "sent" report goes to the console and nothing leaves the device.
+// no receiver is set, so a report goes to the console, nothing leaves the device, and the
+// page says "logged" where a build with a receiver says "sent".
 // Sharing is on unless the visitor chose otherwise or the browser sends the privacy signal.
 // Report shape: docs/TALLY-CONTRACT.md § 1.
 
@@ -78,9 +79,9 @@ test('a first visit is counted and shared by default, and the page says so', asy
   await page.goto('/metrics.html');
   await expect(page.getByRole('heading', { name: 'Metrics', level: 1 })).toBeVisible();
 
-  await expect(page.locator(part('sharing-state'))).toHaveText('Sharing is on by default. You have not chosen.');
-  await expect(page.locator(part('last-attempt'))).toContainText('sent');
-  await expect(page.locator(count('page_metrics'))).toContainText('sent 1');
+  await expect(page.locator(part('sharing-state'))).toHaveText('Sharing is on. This is the default; you can turn it off.');
+  await expect(page.locator(part('last-attempt'))).toContainText('logged to the console at');
+  await expect(page.locator(count('page_metrics'))).toContainText('logged 1');
   expect(reports).toHaveLength(1);
   expect(Object.keys(reports[0] ?? {}).sort()).toEqual(['app', 'counts', 'period', 'ticket', 'v']);
   expect(reports[0]).toMatchObject({ v: 2, app: 'croft-pwa', period: today(), counts: { page_metrics: 1 } });
@@ -116,7 +117,7 @@ test('the visitor\'s own choice beats the privacy signal, and lasts', async ({ p
   await expect(page.locator(part('sharing-state'))).toHaveText('Sharing is on because you turned it on.');
   await page.reload();
   await expect(page.locator(part('sharing-state'))).toHaveText('Sharing is on because you turned it on.');
-  await expect(page.locator(part('last-attempt'))).toContainText('sent');
+  await expect(page.locator(part('last-attempt'))).toContainText('logged to the console at');
   // Only the visit made after choosing: the first was counted while sharing was off. The
   // day's region is counted once more now that sharing is on, so the day is not missing.
   expect(reports.map((r) => r.counts)).toEqual([{ page_metrics: 1, active_day__europe: 1 }]);
@@ -127,7 +128,7 @@ test('a second report carries only what was counted since the first', async ({ p
   const reports = watchReports(page);
   const offOrigin = watchOffOrigin(page);
   await page.goto('/metrics.html');
-  await expect(page.locator(part('last-attempt'))).toContainText('sent');
+  await expect(page.locator(part('last-attempt'))).toContainText('logged to the console at');
   await expect(page.locator(part('next-empty'))).toHaveText('Nothing is waiting to be sent.');
   expect(reports).toHaveLength(1);
 
@@ -145,14 +146,14 @@ test('a second report carries only what was counted since the first', async ({ p
   expect(reports).toHaveLength(2);
   expect(reports[1]?.counts).toEqual({ page_metrics: 1 });
   expect(reports[1]?.ticket).not.toBe(reports[0]?.ticket);
-  await expect(page.locator(count('page_metrics'))).toContainText('sent 2');
+  await expect(page.locator(count('page_metrics'))).toContainText('logged 2');
   expect(offOrigin).toEqual([]);
 });
 
 test('turning sharing off means nothing counted so far is ever sent, and the choice lasts', async ({ page }) => {
   const reports = watchReports(page);
   await page.goto('/metrics.html'); // counted and sent
-  await expect(page.locator(part('last-attempt'))).toContainText('sent');
+  await expect(page.locator(part('last-attempt'))).toContainText('logged to the console at');
   await page.reload(); // one more, waiting
   await expect(page.locator(part('next-report'))).toBeVisible();
 
@@ -165,7 +166,7 @@ test('turning sharing off means nothing counted so far is ever sent, and the cho
   await page.locator(part('sharing-toggle')).click();
   await expect(page.locator(part('next-empty'))).toHaveText('Nothing is waiting to be sent.');
   await page.locator(part('send-now')).click();
-  await expect(page.locator(count('page_metrics'))).toContainText('sent 1');
+  await expect(page.locator(count('page_metrics'))).toContainText('logged 1');
   await expect(page.locator(count('page_metrics'))).toContainText('not shared 2');
   expect(reports).toHaveLength(1);
 });
@@ -173,7 +174,7 @@ test('turning sharing off means nothing counted so far is ever sent, and the cho
 test('counts waiting when the privacy signal appears are withdrawn, not sent', async ({ page }) => {
   const reports = watchReports(page);
   await page.goto('/metrics.html'); // counted and sent
-  await expect(page.locator(part('last-attempt'))).toContainText('sent');
+  await expect(page.locator(part('last-attempt'))).toContainText('logged to the console at');
   await page.reload(); // one more, waiting
   await expect(page.locator(part('next-report'))).toBeVisible();
 
@@ -181,7 +182,7 @@ test('counts waiting when the privacy signal appears are withdrawn, not sent', a
   await page.reload();
   await expect(page.locator(part('sharing-state'))).toContainText('Global Privacy Control');
   await expect(page.locator(part('next-empty'))).toHaveText('Sharing is off: nothing will be sent.');
-  await expect(page.locator(count('page_metrics'))).toContainText('sent 1');
+  await expect(page.locator(count('page_metrics'))).toContainText('logged 1');
   await expect(page.locator(count('page_metrics'))).toContainText('not shared 2');
   expect(reports).toHaveLength(1);
 });
@@ -193,9 +194,9 @@ test('what was counted before sharing became the default stays on the device', a
     'tally:croft-pwa:no-receiver:counts': JSON.stringify({ v: 1, periods: { [today()]: { counted: {}, local: { page_home: 3 } } }, events: [] }),
   });
   await page.goto('/metrics.html');
-  await expect(page.locator(part('last-attempt'))).toContainText('sent');
+  await expect(page.locator(part('last-attempt'))).toContainText('logged to the console at');
   await expect(page.locator(count('page_home'))).toContainText('not shared 3');
-  await expect(page.locator(count('page_home'))).not.toContainText('sent');
+  await expect(page.locator(count('page_home'))).not.toContainText('logged');
   expect(reports.map((r) => r.counts)).toEqual([{ page_metrics: 1, active_day__europe: 1 }]);
 });
 
@@ -220,7 +221,7 @@ test('an old "off" is honoured on whichever page is opened first: the visit is l
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.goto('/metrics.html');
   await expect(page.locator(count('page_home'))).toContainText('not shared 1');
-  await expect(page.locator(count('page_home'))).not.toContainText('sent');
+  await expect(page.locator(count('page_home'))).not.toContainText('logged');
   expect(reports).toEqual([]);
 });
 

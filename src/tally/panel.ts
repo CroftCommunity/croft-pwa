@@ -25,6 +25,12 @@ export interface PanelOptions<R extends TallyRegistry> {
   readonly destination: string;
   /** One sentence, true of this build, about the requests it makes. */
   readonly requestNote: string;
+  /**
+   * Whether a report leaves the device (`destinationFor(…).delivers`). False for a build with
+   * no receiver, whose reports are only written to the console: the panel then says "logged"
+   * wherever it would say a count or a report was "sent". Default true.
+   */
+  readonly delivers?: boolean;
   /** The level of the panel's section headings. Default 2; their parts are one below. */
   readonly headingLevel?: 2 | 3 | 4;
   readonly classes?: Partial<PanelClasses>;
@@ -38,6 +44,8 @@ export interface Panel {
   readonly redraw: () => void;
 }
 
+// The stored ledger calls a report that needs no retry `sent`, wherever it went. The words
+// below are what the page says of it: "sent" only where a receiver got it.
 const PARTS: readonly (readonly [keyof Omit<PeriodView, 'period' | 'why'>, string])[] = [
   ['sent', 'sent'],
   ['waiting', 'waiting'],
@@ -46,11 +54,11 @@ const PARTS: readonly (readonly [keyof Omit<PeriodView, 'period' | 'why'>, strin
   ['local', 'not shared'],
 ];
 
-function lastAttempt(view: TallyView): string {
+function lastAttempt(view: TallyView, delivers: boolean): string {
   const { last } = view;
   if (last === null) return 'No report has been made yet.';
   const when = new Date(last.at).toISOString();
-  if (last.outcome === 'sent') return `Last report: ${last.period}, sent ${when}.`;
+  if (last.outcome === 'sent') return `Last report: ${last.period}, ${delivers ? 'sent' : 'logged to the console at'} ${when}.`;
   if (last.outcome === 'refused') return `Last report: ${last.period}, not added (${last.reason ?? 'refused'}) ${when}.`;
   return `Last report: ${last.period}, still waiting for an answer (${last.reason ?? 'no reply'}) ${when}.`;
 }
@@ -60,6 +68,8 @@ export function renderPanel<R extends TallyRegistry>(options: PanelOptions<R>): 
   const doc = options.document ?? document;
   const level = options.headingLevel ?? 2;
   const extra = options.classes ?? {};
+  const delivers = options.delivers ?? true;
+  const done = delivers ? 'sent' : 'logged';
 
   const classOf = (own: string, more: string | undefined): string => (more === undefined || more === '' ? own : `${own} ${more}`);
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] => {
@@ -139,7 +149,7 @@ export function renderPanel<R extends TallyRegistry>(options: PanelOptions<R>): 
       button('send-now', `Send now (to ${options.destination})`, true, () => {
         void tally.flushNow().then(redraw);
       }),
-      named(el('p', 'tally-mono', lastAttempt(view)), 'last-attempt'),
+      named(el('p', 'tally-mono', lastAttempt(view, delivers)), 'last-attempt'),
       note(
         'Any web request also carries things a page cannot remove: the address of your ' +
           'connection, your browser’s name and language, and the site it came from. They are not ' +
@@ -157,7 +167,7 @@ export function renderPanel<R extends TallyRegistry>(options: PanelOptions<R>): 
       const names = [...new Set(PARTS.flatMap(([part]) => Object.keys(period[part])))].sort();
       const list = el('ul', 'tally-list');
       for (const name of names) {
-        const parts = PARTS.filter(([part]) => (period[part][name] ?? 0) > 0).map(([part, label]) => `${label} ${period[part][name] ?? 0}`);
+        const parts = PARTS.filter(([part]) => (period[part][name] ?? 0) > 0).map(([part, label]) => `${part === 'sent' && !delivers ? 'logged' : label} ${period[part][name] ?? 0}`);
         const li = named(el('li'), `count:${period.period}:${name}`);
         li.append(el('span', 'tally-mono', name), el('span', undefined, `  ${parts.join(' · ')}`));
         list.append(li);
@@ -224,7 +234,7 @@ export function renderPanel<R extends TallyRegistry>(options: PanelOptions<R>): 
         'p',
         undefined,
         'Clear removes everything this page has stored on this device about what you used: the ' +
-          'counts, what was sent, and the list above. Your sharing choice is kept. Anything already ' +
+          `counts, what was ${done}, and the list above. Your sharing choice is kept. Anything already ` +
           'sent stays with the receiver, which holds only totals.',
       ),
       button('clear', 'Clear what is stored here', false, () => {

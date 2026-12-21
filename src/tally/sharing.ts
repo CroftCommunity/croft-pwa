@@ -97,5 +97,5 @@ export function sharingSentence(state: SharingState): string {
   if (state.because === 'privacy-signal') {
     return 'Sharing is off because your browser asks sites not to share your data (Global Privacy Control). You can still turn it on.';
   }
-  return `Sharing is ${onOff} by default. You have not chosen.`;
+  return `Sharing is ${onOff}. This is the default; you can turn it ${state.on ? 'off' : 'on'}.`;
 }

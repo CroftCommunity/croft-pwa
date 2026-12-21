@@ -29,7 +29,7 @@ test('every page carries the Croft attribution in the footer', async ({ page }) 
 test('settings has a "Usage data" entry that says whether sharing is on, and why, and opens the panel', async ({ page }) => {
   await page.goto('/settings.html');
   await expect(page.getByRole('heading', { name: 'Usage data', level: 2 })).toBeVisible();
-  await expect(page.locator('[data-testid="usage-state"]')).toHaveText('Sharing is on by default. You have not chosen.');
+  await expect(page.locator('[data-testid="usage-state"]')).toHaveText('Sharing is on. This is the default; you can turn it off.');
   const link = page.locator('[data-testid="usage-link"]');
   await expect(link).toHaveText('See what is counted, or turn it off');
   expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);

@@ -2,13 +2,13 @@ import { test, expect, type Page } from '@playwright/test';
 
 // The further kinds of counter, on the built site (plan 2026-12-04-plan-tally-kinds-of-counter.md):
 // a declared move between two pages, the once-a-day region, and the common timings. The
-// gate's build has no receiver, so a "sent" report goes to the console. The suite's time
+// gate's build has no receiver, so a report goes to the console. The suite's time
 // zone is Europe/Lisbon (playwright.config.ts). Names: docs/TALLY-CONTRACT.md § 2.
 
 const today = (): string => new Date().toISOString().slice(0, 10);
 const line = (page: Page, name: string) => page.locator(`[data-tally="count:${today()}:${name}"]`);
 
-/** How many of a name the panel shows for today, over every state (waiting, sent, not shared). */
+/** How many of a name the panel shows for today, over every state (waiting, logged, not shared). */
 async function total(page: Page, name: string): Promise<number> {
   if ((await line(page, name).count()) === 0) return 0;
   const text = (await line(page, name).innerText()).slice(name.length);
