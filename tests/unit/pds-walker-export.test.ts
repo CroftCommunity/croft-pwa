@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { packedFiles } from './packed-files';
 
 // The package boundary of croft-pwa/pds-walker (plan 2026-09-08 § Phase 1c, SHARED-CODE.md
 // rule 2: the repo root is the package). Every later pds-walker-*.test.ts imports through the
@@ -26,14 +27,7 @@ describe('croft-pwa/pds-walker — the export path', () => {
   });
 
   it('packs only the built library plus package.json, README and LICENSE', () => {
-    const out = // --ignore-scripts: `npm pack` would otherwise run `prepare` (a full rebuild of lib/) while
-    // other suites, and the other export suite's pack, are reading lib/ — seen in CI as an
-    // unexpected EOF on a half-written file. The gate builds lib/ before the unit tests run.
-    execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' });
-    const parsed = JSON.parse(out) as Array<{ files: Array<{ path: string }> }>;
-    const first = parsed[0];
-    expect(first).toBeDefined();
-    const paths = (first as { files: Array<{ path: string }> }).files.map((f) => f.path).sort();
+    const paths = packedFiles(root);
     const allowedTop = new Set(['package.json', 'README.md', 'LICENSE']);
     const offenders = paths.filter((p) => !allowedTop.has(p) && !p.startsWith('lib/'));
     expect(offenders).toEqual([]);
