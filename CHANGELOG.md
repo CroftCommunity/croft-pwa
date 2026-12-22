@@ -11,6 +11,11 @@ Contexts: site · pds-walker · tally
 
 ## 2026-12
 
+- **tally:** (2026-12-22) the two sentences about the usage receiver are exported, as
+  `RECEIVER_SCOPE` and `ONCE_A_DAY_NOTE`, so an app no longer copies them. `renderPanel`
+  gains one option, `countersNote`: a sentence shown directly under the list of counters, as
+  `data-tally="counters-note"`. The Metrics page uses all three and reads as before. An app
+  that changes nothing sees no change.
 - **site:** (2026-12-22) the site makes five new once-a-day counts, and the Metrics page
   lists each with its sentence: on the first use of a day, which of seventeen parts of the
   world the device's time zone setting is in (`active_place`), and which kind of browser,

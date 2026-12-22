@@ -38,7 +38,7 @@ describe('croft-pwa/tally — the export path', () => {
     // Exactly the library's modules: nothing of croft-pwa's own registry, switch or pages.
     const modules = paths.filter((p) => /^lib\/tally\/.*\.js$/.test(p)).map((p) => p.slice('lib/tally/'.length));
     expect(modules).toEqual([
-      'agent.js', 'browser.js', 'contract.js', 'destination.js', 'endpoint.js', 'index.js', 'judge.js', 'keys.js', 'kinds.js', 'ledger.js', 'panel.js', 'place-table.js', 'place.js', 'sharing.js', 'tally.js', 'transport.js',
+      'agent.js', 'browser.js', 'contract.js', 'destination.js', 'endpoint.js', 'index.js', 'judge.js', 'keys.js', 'kinds.js', 'ledger.js', 'panel.js', 'place-table.js', 'place.js', 'sharing.js', 'tally.js', 'transport.js', 'words.js',
     ]);
     // The panel's stylesheet ships beside it: a host's policy is style-src 'self', so it is a file.
     expect(paths).toContain('lib/tally/panel.css');

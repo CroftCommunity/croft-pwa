@@ -283,12 +283,12 @@ test('the five once-a-day counters are listed last with their sentences, and the
   expect(listed.slice(-5)).toEqual(Object.keys(lines).map((name) => `registry:${name}`));
 
   const sentence = 'Each of these is worked out on this device and reaches the usage receiver as a single word. The receiver never reads or stores the time zone or the browser\'s full description.';
-  const under = page.locator('[data-metrics="single-word"]');
+  const under = page.locator('[data-tally="counters-note"]');
   await expect(under).toHaveText(sentence);
   const directlyUnder = (): Promise<boolean> =>
     page.evaluate(() => {
       const list = document.querySelector('[data-tally="registry:active_device"]')?.parentElement;
-      const notes = document.querySelectorAll('[data-metrics="single-word"]');
+      const notes = document.querySelectorAll('[data-tally="counters-note"]');
       return notes.length === 1 && list?.nextElementSibling === notes[0];
     });
   expect(await directlyUnder()).toBe(true);

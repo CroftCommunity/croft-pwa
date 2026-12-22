@@ -31,6 +31,8 @@ export interface PanelOptions<R extends TallyRegistry> {
    * wherever it would say a count or a report was "sent". Default true.
    */
   readonly delivers?: boolean;
+  /** One sentence of the app's, shown directly under the list of counters. */
+  readonly countersNote?: string;
   /** The level of the panel's section headings. Default 2; their parts are one below. */
   readonly headingLevel?: 2 | 3 | 4;
   readonly classes?: Partial<PanelClasses>;
@@ -215,6 +217,7 @@ export function renderPanel<R extends TallyRegistry>(options: PanelOptions<R>): 
       list.append(li);
     }
     node.append(list);
+    if (options.countersNote !== undefined) node.append(named(note(options.countersNote), 'counters-note'));
     return node;
   };
 

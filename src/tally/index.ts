@@ -47,6 +47,7 @@ export { storagePrefix } from './keys.js';
 export { createSharing, sharingSentence, browserPrivacySignal } from './sharing.js';
 export type { Sharing, SharingOptions, SharingReason, SharingState } from './sharing.js';
 export { renderPanel } from './panel.js';
+export { ONCE_A_DAY_NOTE, RECEIVER_SCOPE } from './words.js';
 export type { Panel, PanelClasses, PanelOptions } from './panel.js';
 export type {
   Tally, TallyOptions, TallyView, PeriodView, NextReport, FlushResult, StoragePort, LockPort, Logger, Recordable, PageName, TimingName,

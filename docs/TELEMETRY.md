@@ -120,14 +120,15 @@ for 35 days so it is not dropped (a deliberate difference between the two copies
 `plans/2026-12-21-plan-tally-places-and-agents.md`). A device already counted on the day
 of the change counts none of the five until the next day.
 
-The Metrics page adds two sentences of its own to the panel (the owner's words). In the
+The Metrics page carries two sentences in the owner's words, which the library exports
+(`RECEIVER_SCOPE` and `ONCE_A_DAY_NOTE`) so that every app says them word for word. In the
 introduction, above the panel: "This page is about what the usage receiver gets and keeps.
 The host that serves these pages is separate, and sees what any web host sees." Directly
 under the panel's list of counters, where the five once-a-day counters are the last lines:
 "Each of these is worked out on this device and reaches the usage receiver as a single
 word. The receiver never reads or stores the time zone or the browser's full description."
-The page puts the second one in place itself, after each time the panel draws
-(`src/pages/metrics.ts`); the library's panel has no option for it.
+The panel puts the second one there when the app passes it as `countersNote`; an app that
+does so lists its once-a-day counters last.
 
 Where a build sends is fixed when it is built, by the `TALLY_ENDPOINT` environment variable
 (the library's `readTallyEndpoint` reads and checks it and its `destinationFor` acts on it,
