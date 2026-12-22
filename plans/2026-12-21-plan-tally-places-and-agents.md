@@ -382,9 +382,16 @@ Samsung and Opera, in-app browsers; QF who pays for the table.
   This scope governs every sentence the change touches (pass 2's S2 list): each is reworded
   as a statement about the usage receiver, not about the device or the request.
 
+- **QC (how a visitor learns the list has grown), ANSWERED 2026-12-22: nothing extra**
+  ("C"). Offered: (A) a date on each counter in the list; (B) that, plus holding the new
+  counters back until the usage page has been opened once; (C) nothing extra, the list is
+  complete and public and that is the disclosure. So no `since` field, no marker and no
+  gating. The change is still written in each app's changelog, as every user-visible
+  change is.
+
 ## Next pass
 
-Walk QC to QF, rewrite the design to the answers and to pass 2, then pass 3. Paste:
+Walk QD to QF, rewrite the design to the answers and to pass 2, then pass 3. Paste:
 `/phase-plan pass2 /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/croft-pwa/plans/2026-12-21-plan-tally-places-and-agents.md`
 
 - Risks for pass 2 to attack first: whether three agent counts plus a place count, sent in
