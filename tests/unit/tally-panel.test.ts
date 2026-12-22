@@ -3,6 +3,8 @@
 // whole disclosure. Driven through the package path, in a DOM, with a transport that records.
 import { describe, it, expect } from 'vitest';
 import {
+  ONCE_A_DAY_NOTE,
+  RECEIVER_SCOPE,
   createSharing,
   createTally,
   renderPanel,
@@ -42,7 +44,7 @@ interface Stage {
   text(name: string): string;
 }
 
-function stage(options: { headingLevel?: 2 | 3 | 4; defaultOn?: boolean; delivers?: boolean } = {}): Stage {
+function stage(options: { headingLevel?: 2 | 3 | 4; defaultOn?: boolean; delivers?: boolean; countersNote?: string } = {}): Stage {
   const data = new Map<string, string>();
   const storage = {
     failWrites: false,
@@ -91,6 +93,7 @@ function stage(options: { headingLevel?: 2 | 3 | 4; defaultOn?: boolean; deliver
     requestNote: 'Here a report is one request to tally.example.',
     ...(options.headingLevel === undefined ? {} : { headingLevel: options.headingLevel }),
     ...(options.delivers === undefined ? {} : { delivers: options.delivers }),
+    ...(options.countersNote === undefined ? {} : { countersNote: options.countersNote }),
   });
   document.body.replaceChildren(panel.element);
   const q = (name: string): HTMLElement | null => panel.element.querySelector<HTMLElement>(`[data-tally="${name}"]`);
@@ -322,6 +325,25 @@ describe('what is counted, and what was counted', () => {
     expect(s.text('registry:page_home')).toBe('page_home — That the home screen was opened. page · expires 2099-12-31');
     expect(s.text('registry:page_old')).toContain('expires 2020-01-01 · EXPIRED');
     expect(s.root.querySelectorAll('[data-tally^="registry:"]')).toHaveLength(3);
+  });
+
+  it('puts the app\'s note about its counters directly under the list, once, through a redraw', () => {
+    const s = stage({ countersNote: ONCE_A_DAY_NOTE });
+    const directlyUnder = (): boolean => s.need('registry:page_home').parentElement?.nextElementSibling === s.need('counters-note');
+    expect(s.text('counters-note')).toBe(ONCE_A_DAY_NOTE);
+    expect(directlyUnder()).toBe(true);
+    s.redraw();
+    expect(directlyUnder()).toBe(true);
+    expect(s.root.querySelectorAll('[data-tally="counters-note"]')).toHaveLength(1);
+  });
+
+  it('has no such note when the app gives none', () => {
+    expect(stage().q('counters-note')).toBeNull();
+  });
+
+  it('exports the owner\'s two sentences about the receiver, word for word', () => {
+    expect(RECEIVER_SCOPE).toBe('This page is about what the usage receiver gets and keeps. The host that serves these pages is separate, and sees what any web host sees.');
+    expect(ONCE_A_DAY_NOTE).toBe("Each of these is worked out on this device and reaches the usage receiver as a single word. The receiver never reads or stores the time zone or the browser's full description.");
   });
 
   it('says nothing is counted yet on a first visit', () => {
