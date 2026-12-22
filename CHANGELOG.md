@@ -11,6 +11,19 @@ Contexts: site · pds-walker · tally
 
 ## 2026-12
 
+- **tally:** (2026-12-22) `createTally` counts the five new kinds for an app that declares
+  them. The first count of a UTC day adds one to each declared once-a-day name (region,
+  place, browser, engine, system, device) under the one day stamp the region already used,
+  and not again that day. To turn a kind on, add a name of its `type` to the registry
+  (`active_place: { type: 'place', … }` and so on); nothing else is needed. `createTally`
+  gains one option, `agent` (default: `navigator.userAgent` and `navigator.maxTouchPoints`),
+  beside `timeZone`; both are for tests. The receiver must hold the new names first, or it
+  drops them. On the day an app adds a kind, a device already counted that day counts it
+  from the next day. An app whose registry does not change sends what it sent before.
+- **site:** (2026-12-22) every page's script is 4.3K larger compressed (the home page
+  9.0K to 13.3K): the tally library now carries its table of time zones and its browser
+  rules, though this site does not use them yet. The build's per-page ceiling moves from
+  20K to 24K for it (`docs/PRACTICES.md`). Nothing the site sends or shows changes.
 - **tally:** (2026-12-22) two new pure functions, exported. `placeOf(timeZone)` gives one of
   seventeen parts of the world for a browser's time zone setting, from a table generated
   out of the IANA time zone database 2026f and the United Nations grouping of countries
