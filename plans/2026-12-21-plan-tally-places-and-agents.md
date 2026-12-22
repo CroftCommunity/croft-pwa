@@ -1,8 +1,9 @@
 # Plan — tally: seventeen sub-regions, and four counts of what the browser is
 
-**Status:** DONE and observed, 2026-12-22 (§ Execution Log). Passes 1, 2 and 3 were done first; the owner's eight answers (2026-12-21 and
--22) are in § Decisions and the design below is rewritten to them and to pass 2. Nothing is
-built. History, including the design this replaced, is in the Review Log.
+**Status:** DONE and observed, 2026-12-22 (§ Execution Log). Passes 1, 2 and 3 were done
+first; the owner's eight answers (2026-12-21 and -22) are in § Decisions, and the design
+below was rewritten to them and to pass 2 before anything was built. History, including the
+design this replaced, is in the Review Log.
 
 Parent: `discovery/alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md`. Contract:
 `docs/TALLY-CONTRACT.md` (version 2). Base: croft-pwa `origin/main` `d469bdc`; croft-stack
