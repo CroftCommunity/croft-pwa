@@ -163,18 +163,23 @@ uses and looks the whole name up in a table that ships with the library:
    the generator: the zone table (`zone.tab`) and the list of links (`backward`) of one
    named release of the IANA time zone database, and a hand-kept file that gives every
    country one sub-region, with its source and date.
-2. A name's country is the zone table's. A name with more than one country there takes the
-   first.
+2. A name's country is the zone table's.
 3. A link is followed only for a name the zone table does not have. So an old name
    (`Asia/Calcutta`) gives the same place as its new one (`Asia/Kolkata`), and a zone that
    the database now keeps only as a link to another country's zone (`Atlantic/Reykjavik`,
-   a link to `Africa/Abidjan`) keeps its own country.
+   a link to `Africa/Abidjan`) keeps its own country. Where the links file says, after
+   `#=`, what a link's target really is, that target is the one followed: `Iceland` is
+   written as a link to `Africa/Abidjan` and marked `#= Atlantic/Reykjavik`.
 4. A country's sub-region is the United Nations one, with two decisions of the owner's
    (2026-12-22) where the standard does not speak: Taiwan is `eastern_asia`, and Antarctica
    is `other`. Russia is `eastern_europe` as a whole, as the standard assigns the country,
    so `Asia/Vladivostok` is `eastern_europe`.
-5. A name with no country (`UTC`, `Etc/GMT+5`, `EST`), and anything that is not a zone name
+5. A name with no country (`UTC`, `Etc/GMT+5`), and anything that is not a zone name
    (`+00:00`, an empty string), is `other`.
+
+The table is `src/tally/place-table.ts`, from release 2026f: 539 names with a place. Of the
+464 names the three browser engines report (measured 2026-12-21), 427 have a place and 37
+are `other`: ten of Antarctica, 26 fixed offsets and `UTC`.
 
 *Why the whole name and not its first word:* a first word is a continent at best. `America`
 covers four of the places, and `Atlantic` and `Indian` are oceans with countries from four.
@@ -249,6 +254,13 @@ An app that declares none of these kinds keeps no stamp.
   is `eastern_europe`.
 - A zone name newer than the table is `other` until the table is generated again from a
   newer release.
+- A name the database keeps only as a link is counted where the link leads. For a few that
+  is another country: `America/Coral_Harbour` (in Canada; a link to `America/Panama`) is
+  `central_america`, `Atlantic/Jan_Mayen` is `western_europe`, `Antarctica/South_Pole` is
+  `oceania`, and the abbreviations `EST`, `MST`, `HST`, `CET`, `MET`, `EET` and `WET` are
+  counted with the one country each now links to. Of these the engines report only the
+  first (Chromium, for a device set to Atikokan). `Antarctica/Macquarie` is `oceania`
+  because its country is Australia.
 - A browser is counted as what it calls itself. One that copies another's string (Brave,
   Vivaldi and Arc copy Chrome's) is counted as that other. Opera, Samsung Internet and
   browsers inside other apps are `other`; the engine count says what is underneath. The

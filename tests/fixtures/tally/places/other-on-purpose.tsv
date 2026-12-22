@@ -1,0 +1,45 @@
+# Names from engine-zones.json that the place counter counts as `other` on purpose, each
+# with its reason. Kept by hand: a name the engines report that is neither in the table
+# (src/tally/place-table.ts) nor here fails tests/unit/tally-place-table.test.ts.
+#   no-country  the time zone database gives the name no country (a fixed offset, or UTC)
+#   antarctica  the owner placed Antarctica in other (2026-12-22)
+#   not-a-zone  the name is not in the time zone database at all (none today)
+#
+# name	reason
+Antarctica/Casey	antarctica
+Antarctica/Davis	antarctica
+Antarctica/DumontDUrville	antarctica
+Antarctica/Mawson	antarctica
+Antarctica/McMurdo	antarctica
+Antarctica/Palmer	antarctica
+Antarctica/Rothera	antarctica
+Antarctica/Syowa	antarctica
+Antarctica/Troll	antarctica
+Antarctica/Vostok	antarctica
+Etc/GMT+1	no-country
+Etc/GMT+10	no-country
+Etc/GMT+11	no-country
+Etc/GMT+12	no-country
+Etc/GMT+2	no-country
+Etc/GMT+3	no-country
+Etc/GMT+4	no-country
+Etc/GMT+5	no-country
+Etc/GMT+6	no-country
+Etc/GMT+7	no-country
+Etc/GMT+8	no-country
+Etc/GMT+9	no-country
+Etc/GMT-1	no-country
+Etc/GMT-10	no-country
+Etc/GMT-11	no-country
+Etc/GMT-12	no-country
+Etc/GMT-13	no-country
+Etc/GMT-14	no-country
+Etc/GMT-2	no-country
+Etc/GMT-3	no-country
+Etc/GMT-4	no-country
+Etc/GMT-5	no-country
+Etc/GMT-6	no-country
+Etc/GMT-7	no-country
+Etc/GMT-8	no-country
+Etc/GMT-9	no-country
+UTC	no-country
