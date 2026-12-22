@@ -91,6 +91,20 @@ describe('the generator, on made-up inputs', () => {
     expect(t.ok).toBe(true);
     expect([...t.places.keys()].sort()).toEqual(['Africa/Abidjan', 'Asia/Kolkata', 'Asia/Taipei', 'Asia/Vladivostok', 'Atlantic/Reykjavik']);
   });
+  it('reads only Link lines of the links file: a zone written there is not an old name', () => {
+    const t = tableFrom({ zoneTab: ZONE_TAB, backward: 'Zone\tAsia/Kolkata\t5:30\t-\tIST\nLink Asia/Kolkata Asia/Calcutta\n', countries: COUNTRIES, overrides: OVERRIDES });
+    expect(t.places.has('5:30')).toBe(false);
+    expect(t.places.get('Asia/Calcutta')).toBe('southern_asia');
+  });
+  it('fails its check, and says what to run, when the committed table is not what the inputs make', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tally-places-'));
+    for (const file of ['zone.tab', 'backward', 'countries.tsv', 'version']) writeFileSync(join(dir, file), read(join(INPUTS, file)));
+    // The real inputs with one more decision: Russia somewhere else.
+    writeFileSync(join(dir, 'overrides.tsv'), `${read(join(INPUTS, 'overrides.tsv'))}RU\tnorthern_europe\ta test\n`);
+    const stale = generate(['--inputs', dir, '--check']);
+    expect(stale.ok).toBe(false);
+    expect(stale.err).toContain('node tools/tally-places/generate.mjs');
+  });
   it('lets an override decide a country, and leaves out a country overridden to other', () => {
     const t = tableFrom({ zoneTab: ZONE_TAB, countries: COUNTRIES, overrides: OVERRIDES });
     expect(t.places.get('Asia/Taipei')).toBe('eastern_asia');
