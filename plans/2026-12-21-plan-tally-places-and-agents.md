@@ -389,9 +389,17 @@ Samsung and Opera, in-app browsers; QF who pays for the table.
   gating. The change is still written in each app's changelog, as every user-visible
   change is.
 
+- **QD (places the standard does not settle), ANSWERED 2026-12-22: follow the standard
+  where it speaks and fill the two gaps plainly** ("A"). Russia's eighteen `Asia/*` zones
+  are `eastern_europe`, as the standard assigns the country; `Asia/Taipei` is
+  `eastern_asia`; the ten `Antarctica/*` zones are `other`. Offered beside a geographic
+  split of Russia with an eighteenth sub-region, or the owner's own placement. These three
+  are the generator's whole overrides list, each with this line as its reason, and the
+  overview notes that sub-regions follow the United Nations grouping by country.
+
 ## Next pass
 
-Walk QD to QF, rewrite the design to the answers and to pass 2, then pass 3. Paste:
+Walk QE and QF, rewrite the design to the answers and to pass 2, then pass 3. Paste:
 `/phase-plan pass2 /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/croft-pwa/plans/2026-12-21-plan-tally-places-and-agents.md`
 
 - Risks for pass 2 to attack first: whether three agent counts plus a place count, sent in
