@@ -369,9 +369,22 @@ Samsung and Opera, in-app browsers; QF who pays for the table.
   say the counts cannot be related to one another or to a device; the sentences say what
   is sent.
 
+- **QB (the line under the four sentences), ANSWERED 2026-12-22.** The owner first set
+  the scope: "let's be clear we are talkinga bout what is persisted and seen by the
+  telemtry server, not the serving http server (which is github pages atm)". Then chose
+  ("A") the line plus a scope sentence:
+  - under the four: "Each of these is worked out on this device and reaches the usage
+    receiver as a single word. The receiver never reads or stores the time zone or the
+    browser's full description."
+  - near the top of each app's usage page: "This page is about what the usage receiver gets
+    and keeps. The host that serves these pages is separate, and sees what any web host
+    sees."
+  This scope governs every sentence the change touches (pass 2's S2 list): each is reworded
+  as a statement about the usage receiver, not about the device or the request.
+
 ## Next pass
 
-Walk QB to QF, rewrite the design to the answers and to pass 2, then pass 3. Paste:
+Walk QC to QF, rewrite the design to the answers and to pass 2, then pass 3. Paste:
 `/phase-plan pass2 /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/croft-pwa/plans/2026-12-21-plan-tally-places-and-agents.md`
 
 - Risks for pass 2 to attack first: whether three agent counts plus a place count, sent in
