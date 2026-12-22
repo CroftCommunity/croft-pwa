@@ -28,8 +28,17 @@ export const REGISTRY = {
     time_load: { type: 'timing', expires: '2027-12-31', disclosure: 'How long a page took to finish loading, as one of seven broad ranges' },
     time_fcp: { type: 'timing', expires: '2027-12-31', disclosure: 'How long until something first appeared on a page, as one of seven broad ranges' },
     time_lcp: { type: 'timing', expires: '2027-12-31', disclosure: 'How long until the largest part of a page appeared, as one of seven broad ranges' },
-    active_day: { type: 'region', expires: '2027-12-31', disclosure: 'That the site was used on a day, with one of six broad regions (such as Europe) taken from this device\'s time zone' },
     nav_home__to__guide: { type: 'move', expires: '2027-12-31', disclosure: 'That someone went from the home screen to the guide' },
     nav_home__to__standards: { type: 'move', expires: '2027-12-31', disclosure: 'That someone went from the home screen to the standards index' },
+    // The once-a-day kinds (contract § 2), last: the Metrics page puts its sentence about
+    // them directly under the list. Their lines are the owner's words (plan
+    // 2026-12-21-plan-tally-places-and-agents.md), without the final full stop, which the
+    // panel adds to every line. `active_day` (six regions) was declared here until
+    // 2026-12-22; the receiver's copy keeps it for counts devices still hold.
+    active_place: { type: 'place', expires: '2027-12-31', disclosure: 'That the app was used on a given day, and in which of seventeen parts of the world, taken from this device\'s time zone setting (never from its address)' },
+    active_browser: { type: 'browser', expires: '2027-12-31', disclosure: 'That the app was used on a given day, and in which kind of browser (Chrome, Safari, Firefox, Edge or another), with no version' },
+    active_engine: { type: 'engine', expires: '2027-12-31', disclosure: 'That the app was used on a given day, and on which browser engine (Chromium, WebKit, Gecko or another), with no version' },
+    active_system: { type: 'system', expires: '2027-12-31', disclosure: 'That the app was used on a given day, and on which kind of system (Android, iOS, Windows, macOS, Linux or another), with no version' },
+    active_device: { type: 'device', expires: '2027-12-31', disclosure: 'That the app was used on a given day, and whether on a phone, a tablet or a desktop' },
   },
 } as const satisfies TallyRegistry;

@@ -11,6 +11,18 @@ Contexts: site · pds-walker · tally
 
 ## 2026-12
 
+- **site:** (2026-12-22) the site makes five new once-a-day counts, and the Metrics page
+  lists each with its sentence: on the first use of a day, which of seventeen parts of the
+  world the device's time zone setting is in (`active_place`), and which kind of browser,
+  browser engine, system and device it is (`active_browser`, `active_engine`,
+  `active_system`, `active_device`), one word each with no version. The count of six broad
+  regions (`active_day`) is no longer made; one already waiting on a device is still shown
+  and still sent. The Metrics page gains two sentences: near the top, "This page is about
+  what the usage receiver gets and keeps. The host that serves these pages is separate, and
+  sees what any web host sees."; and under the list of counters, "Each of these is worked
+  out on this device and reaches the usage receiver as a single word. The receiver never
+  reads or stores the time zone or the browser's full description." A device already
+  counted on the day this lands counts the new five from the next day.
 - **tally:** (2026-12-22) two sentences of the panel are reworded, for every app that mounts
   it, so that each stays true for an app that counts the type of device and the kind of
   browser. Under "The next report": "No ordering, no times, and nothing that names you."
