@@ -508,6 +508,20 @@
    "source": "webkit-bug-276931"
   },
   {
+   "id": "an-ipod-whose-string-does-not-say-iphone",
+   "ua": "Mozilla/5.0 (iPod touch; CPU OS 8_3 like Mac OS X) AppleWebKit/600.1.4 (KHTML, like Gecko) FxiOS/1.0 Mobile/12F69 Safari/600.1.4",
+   "touch": 5,
+   "expect": {
+    "browser": "firefox",
+    "engine": "webkit",
+    "system": "ios",
+    "device": "phone"
+   },
+   "evidence": "constructed",
+   "source": "mdn-firefox",
+   "note": "firefox-on-an-ipod with 'CPU iPhone OS' shortened to 'CPU OS', as an iPad writes it: every documented iPod string also says iPhone, so only this holds the iPod token"
+  },
+  {
    "id": "firefox-os-is-no-system-and-no-phone",
    "ua": "Mozilla/5.0 (Mobile; rv:15.0) Gecko/15.0 Firefox/15.0",
    "touch": 5,

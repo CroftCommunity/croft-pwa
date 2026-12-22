@@ -29,8 +29,8 @@ const byId = (id: string): AgentCase => {
 
 describe('the agent cases file', () => {
   it('holds every case it was written with, each with its own id', () => {
-    expect(fx.cases.length).toBe(57);
-    expect(new Set(fx.cases.map((c) => c.id)).size).toBe(57);
+    expect(fx.cases.length).toBe(58);
+    expect(new Set(fx.cases.map((c) => c.id)).size).toBe(58);
   });
   it('names a source for every case: a page with the day it was read, or the engines it was observed in', () => {
     for (const c of fx.cases) {
