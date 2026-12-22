@@ -115,7 +115,7 @@ coverage.
   shipped by `files`, reached only through `exports`; plan `plans/2026-09-08-plan-pds-walker.md`.
 - `src/tally/` — the library `croft-pwa/tally` (usage counting; formerly `src/measure/`): registry, local store, the wire contract as
   code (`contract.ts`, `judge.ts`), the kinds of counter (`kinds.ts`: timing buckets, regions, moves; `browser.ts`: the browser side), the sharing choice (`sharing.ts`) and the panel an app mounts (`panel.ts`, with
-  `croft-pwa/tally/panel.css`, copied into `lib/` by `tools/copy-lib-assets.mjs`); contract `docs/TALLY-CONTRACT.md`, cases `tests/fixtures/tally/v2/`;
+  `croft-pwa/tally/panel.css`, copied into `lib/` by `tools/copy-lib-assets.mjs`); contract `docs/TALLY-CONTRACT.md` (version 3), cases `tests/fixtures/tally/v2/` and `v3/`;
   plan `plans/2026-11-29-plan-tally-contract-and-rename.md`.
 - `src/sw.ts` + `src/sw-nav.ts` — service worker; the routing decision is a pure,
   unit-tested function separate from the worker shell.

@@ -7,7 +7,8 @@ trialled before it lands in other Croft apps. The live surface is the
 **Metrics** page; the mechanics live in `src/tally/`.
 
 The report an app may send, and what the receiver does with it, is
-[`TALLY-CONTRACT.md`](TALLY-CONTRACT.md) (version 2, accepted 2026-11-29). The client is the
+[`TALLY-CONTRACT.md`](TALLY-CONTRACT.md) (version 3, accepted 2026-12-22; version 2 was
+2026-11-29). The client is the
 library `croft-pwa/tally`, which other Croft apps install; croft-pwa uses it through the same
 export (`src/tally-app.ts`, `src/tally-registry.ts`). Plans:
 `plans/2026-11-29-plan-tally-contract-and-rename.md`, `plans/2026-11-29-plan-tally-core.md`.

@@ -11,6 +11,15 @@ Contexts: site · pds-walker · tally
 
 ## 2026-12
 
+- **tally:** (2026-12-22) the contract is version 3 (`docs/TALLY-CONTRACT.md`): five new
+  kinds a registry may declare, each counted once per day of use like the region. They are
+  `place` (one of seventeen parts of the world), `browser`, `engine`, `system` and `device`,
+  with no version in any of them. The library exports their lists (`PLACES`, `BROWSERS`,
+  `ENGINES`, `SYSTEMS`, `DEVICES`, `ONCE_A_DAY`, `REGISTRY_TYPES`) and `registryProblem`,
+  which says what would make a receiver refuse a registry. `expandRegistry` gives each new
+  kind its names. The report's shape and `"v": 2` are unchanged, and so is every version 2
+  case; `tests/fixtures/tally/v3/` adds cases for the new kinds. Nothing an app sends
+  changes until it declares one of them, and a receiver must know version 3 first.
 - **tally:** (2026-12-21) two wording changes in the panel, and one addition an app must
   use to get the second. (1) With no choice made, `sharingSentence` says "Sharing is on.
   This is the default; you can turn it off." (and the parallel sentence for a default of
