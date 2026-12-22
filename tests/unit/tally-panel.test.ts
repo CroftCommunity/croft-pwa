@@ -200,6 +200,73 @@ describe('the next report', () => {
   });
 });
 
+// The owner's rule (2026-12-22): every promise the panel makes is about what the usage
+// receiver gets and keeps, and is true for an app that counts what the browser is as well as
+// for one that does not (plan 2026-12-21-plan-tally-places-and-agents.md, pass 2, S2).
+describe('what the panel promises about a report', () => {
+  const WHOLE =
+    'This is the whole of it: the app, the day (UTC), a one-time ticket made when the report ' +
+    'is sent so a repeat is not counted twice, and counts not yet sent. No ordering, no ' +
+    'times, and nothing that names you.';
+  const REQUEST =
+    'Any web request also carries things a page cannot remove: the address of your ' +
+    'connection, your browser’s own description of itself and its language, and the site ' +
+    'it came from. None of these is in the report. The usage receiver never reads or stores ' +
+    'the browser’s description or its language. It checks the site against the app’s own ' +
+    'and uses the address to limit how many reports one connection can send, and it stores ' +
+    'neither.';
+
+  it('says what a report holds, and promises that nothing in it names the visitor', () => {
+    expect(stage().text('next-whole')).toBe(WHOLE);
+  });
+
+  it('says what travels with any request and what the usage receiver does with each, then the app’s own line', () => {
+    expect(stage().text('request-note')).toBe(`${REQUEST} Here a report is one request to tally.example.`);
+  });
+
+  it('no longer says a report holds nothing about the device, or that a browser’s name is kept out of it', () => {
+    const text = stage().root.textContent ?? '';
+    expect(text).not.toContain('nothing about you or this device');
+    expect(text).not.toContain('browser’s name');
+    expect(text).not.toContain('a receiver built to this contract');
+  });
+
+  it('says the same for an app that counts what the browser is, and lists those counters in the app’s words', () => {
+    const counted = {
+      ...REGISTRY,
+      metrics: {
+        page_home: REGISTRY.metrics.page_home,
+        active_browser: { type: 'browser', expires: '2099-12-31', disclosure: 'That the app was used on a given day, and in which kind of browser (Chrome, Safari, Firefox, Edge or another), with no version.' },
+        active_device: { type: 'device', expires: '2099-12-31', disclosure: 'That the app was used on a given day, and whether on a phone, a tablet or a desktop.' },
+      },
+    } as const satisfies TallyRegistry;
+    const data = new Map<string, string>();
+    const storage: StoragePort = { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v), removeItem: (k) => void data.delete(k) };
+    const sharing = createSharing({ app: 'example', storage, privacySignal: () => false });
+    const tally = createTally({
+      registry: counted,
+      storage,
+      sharing: sharing.on,
+      now: () => NOON,
+      agent: () => ({ userAgent: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36', maxTouchPoints: 5 }),
+      transport: () => Promise.resolve({ action: 'mark-sent' }),
+      lock: (_n, run) => run(),
+      log: { debug: () => undefined, info: () => undefined, warn: () => undefined },
+    });
+    tally.record('page_home');
+    const { element } = renderPanel({ tally, sharing, registry: counted, destination: 'tally.example', requestNote: 'Here a report is one request to tally.example.' });
+    const part = (name: string): string => element.querySelector(`[data-tally="${name}"]`)?.textContent ?? '';
+    expect(part('next-whole')).toBe(WHOLE);
+    expect(part('request-note')).toBe(`${REQUEST} Here a report is one request to tally.example.`);
+    // The report it shows does hold a word about the browser and the device: the sentences
+    // above must be true beside it.
+    expect(JSON.parse(part('next-report'))).toMatchObject([{ counts: { page_home: 1, active_browser__chrome: 1, active_device__phone: 1 } }]);
+    expect(part('next-report')).not.toContain('Mozilla');
+    expect(part('registry:active_browser')).toContain('in which kind of browser');
+    expect(part('registry:active_device')).toContain('whether on a phone, a tablet or a desktop');
+  });
+});
+
 describe('a build with no receiver, where a report is only written to the console', () => {
   const SENT_CLEAR = 'the counts, what was sent, and the list above.';
   const LOGGED_CLEAR = 'the counts, what was logged, and the list above.';

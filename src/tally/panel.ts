@@ -124,13 +124,20 @@ export function renderPanel<R extends TallyRegistry>(options: PanelOptions<R>): 
 
   const nextSection = (view: TallyView, redraw: () => void): HTMLElement => {
     const node = section('The next report');
+    // What is promised here is promised of the report and of the usage receiver, and holds
+    // for an app that counts what the browser is as well as for one that does not: a report
+    // may carry one word about the device (a count's name), and never anything that names
+    // the visitor.
     node.append(
-      el(
-        'p',
-        undefined,
-        'This is the whole of it: the app, the day (UTC), a one-time ticket made when the report ' +
-          'is sent so a repeat is not counted twice, and counts not yet sent. No ordering, no ' +
-          'times, nothing about you or this device.',
+      named(
+        el(
+          'p',
+          undefined,
+          'This is the whole of it: the app, the day (UTC), a one-time ticket made when the report ' +
+            'is sent so a repeat is not counted twice, and counts not yet sent. No ordering, no ' +
+            'times, and nothing that names you.',
+        ),
+        'next-whole',
       ),
     );
     if (view.next.length === 0) {
@@ -150,10 +157,16 @@ export function renderPanel<R extends TallyRegistry>(options: PanelOptions<R>): 
         void tally.flushNow().then(redraw);
       }),
       named(el('p', 'tally-mono', lastAttempt(view, delivers)), 'last-attempt'),
-      note(
-        'Any web request also carries things a page cannot remove: the address of your ' +
-          'connection, your browser’s name and language, and the site it came from. They are not ' +
-          `in the report, and a receiver built to this contract does not keep them. ${options.requestNote}`,
+      named(
+        note(
+          'Any web request also carries things a page cannot remove: the address of your ' +
+            'connection, your browser’s own description of itself and its language, and the site ' +
+            'it came from. None of these is in the report. The usage receiver never reads or stores ' +
+            'the browser’s description or its language. It checks the site against the app’s own ' +
+            'and uses the address to limit how many reports one connection can send, and it stores ' +
+            `neither. ${options.requestNote}`,
+        ),
+        'request-note',
       ),
     );
     return node;

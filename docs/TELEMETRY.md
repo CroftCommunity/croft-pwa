@@ -55,6 +55,17 @@ already has it does not add it twice.
   panel then says "logged" (`page_home  logged 1`; "Last report: 2026-12-21, logged to the
   console at …"). Left out, `delivers` is true. The stored record and the report are the
   same either way; only the words differ.
+- **What the panel promises** is about the report and the usage receiver, never about the
+  host that serves the pages or about a web request in general (owner, 2026-12-22). Two of
+  its sentences were reworded for it, because an app may now count the type of device and
+  the kind of browser. Under "The next report" it says a report holds "No ordering, no
+  times, and nothing that names you" (it said "nothing about you or this device"). The
+  note under the send button says a request also carries the connection's address, the
+  browser's own description of itself and its language, and the site it came from; that
+  none of these is in the report; that the usage receiver never reads or stores the
+  description or the language; and that it checks the site against the app's own and uses
+  the address to limit reports, storing neither. Both sentences are the same for every
+  app, and true whether or not the app declares the new kinds.
 - **Timings** (`tally.time`, `tally.timer`, `commonTimings`): a duration is counted in one of
   seven fixed ranges, never as the number itself. An app turns on the three common ones
   (load, first contentful paint, largest contentful paint) by declaring them.
@@ -76,7 +87,10 @@ already has it does not add it twice.
   shown on the panel, and never sent. Only a link followed from one of the app's own pages
   counts; a reload and a back or forward step do not (contract § 2).
 - **Local only**: the last 50 events with their order and times, shown on the Metrics page.
-  There is no device or session identifier anywhere.
+  There is no device or session identifier anywhere. An app that declares the kinds of
+  contract version 3 does send what kind of device, system, browser and engine it was used
+  on, as one word each from a short list, once per day of use. With few devices in a day,
+  those counts together can describe one device (contract § 2, known limits).
 
 ## What runs here today
 

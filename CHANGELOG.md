@@ -11,6 +11,17 @@ Contexts: site · pds-walker · tally
 
 ## 2026-12
 
+- **tally:** (2026-12-22) two sentences of the panel are reworded, for every app that mounts
+  it, so that each stays true for an app that counts the type of device and the kind of
+  browser. Under "The next report": "No ordering, no times, and nothing that names you."
+  where it said "No ordering, no times, nothing about you or this device." The note under
+  the send button now says a request carries "your browser’s own description of itself and
+  its language" (it said "your browser’s name and language"), that none of what a request
+  carries is in the report, and what the usage receiver does with each: it never reads or
+  stores the description or the language, checks the site against the app's own, and uses
+  the address only to limit reports, storing neither (it said "a receiver built to this
+  contract does not keep them"). The two elements gain `data-tally="next-whole"` and
+  `data-tally="request-note"`. Drafts for the owner; see `docs/TELEMETRY.md`.
 - **tally:** (2026-12-22) `createTally` counts the five new kinds for an app that declares
   them. The first count of a UTC day adds one to each declared once-a-day name (region,
   place, browser, engine, system, device) under the one day stamp the region already used,
