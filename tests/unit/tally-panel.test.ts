@@ -448,7 +448,14 @@ describe('as an element in someone else\'s page', () => {
     });
     expect(element.className).toBe('tally-panel');
     expect(element.querySelector('section')?.className).toBe('tally-section panel');
-    expect(element.querySelector('[data-tally="send-now"]')?.className).toBe('tally-button btn btn-primary');
-    expect(element.querySelector('[data-tally="clear"]')?.className).toBe('tally-button btn btn-secondary');
+    const classOf = (name: string): string | undefined => element.querySelector(`[data-tally="${name}"]`)?.className;
+    expect(classOf('clear')).toBe('tally-button btn btn-secondary');
+    // The way out is the one button that stands out. Neither sending nor turning sharing
+    // back on is urged on anybody.
+    expect(classOf('sharing-toggle')).toBe('tally-button btn btn-primary');
+    expect(classOf('send-now')).toBe('tally-button btn btn-secondary');
+    element.querySelector<HTMLButtonElement>('[data-tally="sharing-toggle"]')?.click();
+    expect(element.querySelector('[data-tally="sharing-toggle"]')?.textContent).toBe('Turn sharing on');
+    expect(classOf('sharing-toggle')).toBe('tally-button btn btn-secondary');
   });
 });

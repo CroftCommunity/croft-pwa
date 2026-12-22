@@ -13,6 +13,7 @@ import type { PeriodView, Tally, TallyView } from './tally.js';
 export interface PanelClasses {
   readonly section: string;
   readonly button: string;
+  /** For the one button that stands out: "Turn sharing off", while sharing is on. */
   readonly primaryButton: string;
   readonly note: string;
 }
@@ -112,7 +113,7 @@ export function renderPanel<R extends TallyRegistry>(options: PanelOptions<R>): 
           'turning it off withdraws anything still waiting.',
       ),
       named(el('p', 'tally-state', sharingSentence(state)), 'sharing-state'),
-      button('sharing-toggle', state.on ? 'Turn sharing off' : 'Turn sharing on', false, () => {
+      button('sharing-toggle', state.on ? 'Turn sharing off' : 'Turn sharing on', state.on, () => {
         const on = !sharing.state().on;
         sharing.choose(on);
         // The library withdraws by itself when it next finds sharing off; doing it here
@@ -155,7 +156,7 @@ export function renderPanel<R extends TallyRegistry>(options: PanelOptions<R>): 
       node.append(note('This browser is not letting the page store anything, so counts last only for this page and nothing is sent.'));
     }
     node.append(
-      button('send-now', `Send now (to ${options.destination})`, true, () => {
+      button('send-now', `Send now (to ${options.destination})`, false, () => {
         void tally.flushNow().then(redraw);
       }),
       named(el('p', 'tally-mono', lastAttempt(view, delivers)), 'last-attempt'),
