@@ -1,6 +1,6 @@
 # Plan — tally: seventeen sub-regions, and four counts of what the browser is
 
-**Status:** READY FOR PASS 3. Passes 1 and 2 done; the owner's eight answers (2026-12-21 and
+**Status:** READY TO EXECUTE (owner: "Go", 2026-12-22). Passes 1, 2 and 3 done; the owner's eight answers (2026-12-21 and
 -22) are in § Decisions and the design below is rewritten to them and to pass 2. Nothing is
 built. History, including the design this replaced, is in the Review Log.
 
@@ -404,10 +404,29 @@ from the receiver's copies at once; the receiver's pin and copies described as "
 converge" without "one commit"; a table an app could avoid paying for; a line under the
 sentences that said the browser's description is "never sent".
 
+### Pass 3: Quality Gates — 2026-12-22
+
+Run in the authoring session (not a fresh context), after the rewrite. Deliverable anchor:
+the overview shows sub-regions and four lists of what the apps are used on, from counts
+both published sites send; observed by a supervised visit to each site and read back on the
+host.
+**Found and fixed:**
+- P1 to P3 had no wiring test of their own: stated here that P4 is where each is driven
+  through `createTally` and the report a visitor's panel shows, and P9 and P10 through a
+  real visit; a function that exists but is not called from `tally.ts` fails P4.
+- The docs were spread correctly except the changelog: each of P1 to P5 that changes what an
+  installing app sees writes its own `CHANGELOG.md` entry (one context, `tally`), not P11.
+- P7's capture fixture must include a day that has BOTH the old and the new place counts
+  (the day of the change), since "Active devices" sums them.
+- P8 names its read-backs: the binary's sha256, `tally show` listing no `dropped_undeclared`
+  growth, both copies' hashes on the host, the second converge at changed=0.
+**Confirmed:** every phase is test-first with named edges; P8 to P10 are the external-write
+tier (dry run, supervised run with read-back); sequential; no hedge without an owner.
+
 ## Next pass
 
-Pass 3 (quality gates), then execution from P1. Paste:
-`/phase-plan pass3 /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/croft-pwa/plans/2026-12-21-plan-tally-places-and-agents.md`
+Execution from P1. Paste:
+`/phase-plan execute /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/croft-pwa/plans/2026-12-21-plan-tally-places-and-agents.md`
 
 - Needed from the owner along the way: a look at the reworded panel sentences (P5); approval
   of an overview capture (P7); the converge with its dry run (P8).
