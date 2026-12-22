@@ -11,6 +11,10 @@ Contexts: site · pds-walker · tally
 
 ## 2026-12
 
+- **tally:** (2026-12-22) on the usage panel "Turn sharing off" is now the button that stands
+  out (`classes.primaryButton`), as the roadmap asks. "Send now" had that place; it and
+  "Turn sharing on" are ordinary buttons. The Metrics page changes with it. An app takes the
+  change with its next pin.
 - **tally:** (2026-12-22) the two sentences about the usage receiver are exported, as
   `RECEIVER_SCOPE` and `ONCE_A_DAY_NOTE`, so an app no longer copies them. `renderPanel`
   gains one option, `countersNote`: a sentence shown directly under the list of counters, as
