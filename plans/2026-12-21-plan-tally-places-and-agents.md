@@ -1,6 +1,6 @@
 # Plan — tally: seventeen sub-regions, and four counts of what the browser is
 
-**Status:** READY TO EXECUTE (owner: "Go", 2026-12-22). Passes 1, 2 and 3 done; the owner's eight answers (2026-12-21 and
+**Status:** DONE and observed, 2026-12-22 (§ Execution Log). Passes 1, 2 and 3 were done first; the owner's eight answers (2026-12-21 and
 -22) are in § Decisions and the design below is rewritten to them and to pass 2. Nothing is
 built. History, including the design this replaced, is in the Review Log.
 
@@ -163,7 +163,8 @@ an undercount for one day, never a double count. A device holding an unsent
    it does not know).
 3. Tag, release, pre-place the tarball.
 4. croft-stack PR B, ONE commit: the pin, both registry copies, the pinned name counts
-   (74 and 127). Dry run, the owner's word, converge. Rollback is that whole commit.
+   (78 and 131; the plan first said 74 and 127, before the engine kind made the five kinds
+   35 names). Dry run, the owner's word, converge. Rollback is that whole commit.
 5. croft-pwa's site: registry, sentences, tests. Merge is deploy. One supervised visit.
 6. arecipe: repin, registry, sentences, tests. Merge is deploy. One supervised visit.
 7. The record; and, dated 35 days after step 6, `active_day` leaves the receiver's copies.
@@ -423,10 +424,55 @@ host.
 **Confirmed:** every phase is test-first with named edges; P8 to P10 are the external-write
 tier (dry run, supervised run with read-back); sequential; no hedge without an owner.
 
+## Execution Log
+
+### 2026-12-22: P1 to P10
+
+Built in one day by the authoring session with four subagents (P1 to P5; P6 and P7; P9;
+P10), each phase test-first with a commit-first mutation step, each reviewed by re-running
+tests on the pinned toolchains. croft-pwa #44 (P1 to P5, main `6649151`) and #45 (P9);
+croft-stack #73 (P6, P7) and #74 (P8, one commit); arecipe #121 (P10). The converge and
+both supervised visits are in croft-stack `sessions/2026-12-22-tally-030-places-and-agents.md`.
+
+Counts at the end: croft-pwa 1098 unit and 150 e2e; receiver 165 tests and 16 page tests
+plus the browser checks; arecipe 1355 unit and 372 e2e. No dependency added anywhere.
+
+**Observed:** both published sites send one name of each of the five kinds on the first use
+of a day, the receiver adds them and drops nothing, a visit with sharing off makes no
+request, and each usage page shows the two page sentences. On the day of the change
+arecipe's totals hold both `active_day` and the new kinds, as planned.
+
+**Differs from the plan:**
+
+1. The five kinds are 35 names (17 + 5 + 4 + 6 + 3), not 31; the copies are 78 and 131.
+2. Opera is matched on `OPR/` and `OPT/` with the slash: Android 8 build numbers begin
+   `OPR`, and a bare match would count that Chrome as another browser.
+3. Where the database marks a link `#= X`, X is followed; otherwise `Iceland` would land in
+   Africa. Seven link-only names still land where their link leads and are wrong; one of
+   them is ever reported by an engine (`America/Coral_Harbour`, Chromium's name for
+   Atikokan in Canada, counted as `central_america`). They are in contract § 2 and pinned
+   by a test named KNOWN LIMIT. Fixing them is a per-name overrides file, not built.
+4. The library carrying the table grew every page of this site by 4.3 KB compressed; the
+   page budget went from 20 KB to 24 KB, with the number recorded (`docs/PRACTICES.md`).
+5. The second panel sentence is longer than drafted, because "never reads" would have been
+   false for the connection's address (used to limit reports, not stored) and the site a
+   report came from (checked, not stored). Owner-approved as built.
+6. This site does not publish its `tally-registry.json` (`TODO.md` § 4), so the receiver's
+   copy was made from the registry module, as before.
+7. The overview lists sub-regions and the "On what" values in a fixed order, not ranked;
+   the owner approved the capture with that.
+8. arecipe's Settings sentence and a sentence in its user guide were reworded
+   (owner-approved); its guide still says the totals have "nothing in them about you",
+   filed in arecipe `TODO.md`.
+
+**Not verified:** no phone or tablet made a supervised visit; iPhone and iPad rules rest on
+documented strings (`TODO.md` § 5 has both device items).
+
+**Left open, the owner's:** when, or whether, `active_day` leaves the receiver's copies
+(croft-stack `TODO.md`: the overview draws only declared counters, so removing it takes
+the six-region history off the page). A label for Samsung Internet or ChromeOS if `other`
+proves large. The seven mis-placed link names.
+
 ## Next pass
 
-Execution from P1. Paste:
-`/phase-plan execute /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/croft-pwa/plans/2026-12-21-plan-tally-places-and-agents.md`
-
-- Needed from the owner along the way: a look at the reworded panel sentences (P5); approval
-  of an overview capture (P7); the converge with its dry run (P8).
+None. What is left is the list above.
