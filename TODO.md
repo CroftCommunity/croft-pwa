@@ -141,3 +141,29 @@ test that the file equals the module.
 
 (The earlier § 4, "a PR preview shares the published site's stored usage counts", is closed:
 a build with no receiver keeps its own storage name. `CHANGELOG.md`, 2026-12-04.)
+
+## 5. Observe the browser rules on real phones (tally, contract version 3)
+
+`agentOf` (`src/tally/agent.ts`) is tested with strings from vendors' pages and from the
+three desktop engines Playwright carries (`tests/fixtures/tally/v3/agents.json`). Two
+things have not been seen on a device (plan
+`plans/2026-12-21-plan-tally-places-and-agents.md`, § Verified assumptions):
+
+- [ ] **Android.** On the registered Samsung, with sharing off, read `navigator.userAgent`
+      and `navigator.maxTouchPoints` in Chrome and in Samsung Internet. Add each as a case
+      with `"evidence": "observed"`. Expected: `chrome` / `chromium` / `android` / `phone`,
+      and `other` / `chromium` / `android` / `phone`.
+- [ ] **iPhone and iPad.** No iOS device is registered (`CroftC/.claude/TESTBED.md`), so
+      every such case is `"evidence": "documentation"` or `"constructed"`, and a test keeps
+      it so. When one is registered: Safari, Chrome and Firefox on each, and an iPad both
+      ways (it says `Macintosh` by default). The rule that tells an iPad from a Mac is
+      `maxTouchPoints` greater than one.
+- [ ] Five tokens have no vendor page with a whole string (`EdgiOS`, `OPT/`, `; wv)`,
+      `Instagram`, and `FBAN` or `FBAV` on Android); their cases are `"constructed"`.
+      Replace each with an observed string when a device shows one.
+
+The zone table has known limits of its own, in `docs/TALLY-CONTRACT.md` § 2. One is worth a
+decision: Chromium reports `America/Coral_Harbour` for a device set to Atikokan (Canada),
+the database keeps that name only as a link to `America/Panama`, and so it is counted as
+`central_america`. Changing it is a row in `tools/tally-places/overrides.tsv`, which is the
+owner's to add (the generator would need to take a zone name there, not only a country).

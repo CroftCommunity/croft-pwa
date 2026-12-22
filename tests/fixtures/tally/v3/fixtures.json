@@ -167,6 +167,28 @@
     }
   ],
   "client_cases": {
-    "note": "Pure functions the library must agree with; same hand-written status."
+    "note": "Pure functions the library must agree with; same hand-written status. The user-agent cases, which a receiver has no use for, are in agents.json beside this file.",
+    "place_of_zone": [
+      ["America/Chicago", "northern_america"], ["America/Toronto", "northern_america"], ["America/Nuuk", "northern_america"], ["Atlantic/Bermuda", "northern_america"], ["Pacific/Honolulu", "northern_america"],
+      ["America/Mexico_City", "central_america"], ["America/Panama", "central_america"],
+      ["America/Havana", "caribbean"], ["America/Puerto_Rico", "caribbean"],
+      ["America/Sao_Paulo", "south_america"], ["America/Argentina/Buenos_Aires", "south_america"], ["Atlantic/Stanley", "south_america"],
+      ["Europe/London", "northern_europe"], ["Europe/Stockholm", "northern_europe"], ["Atlantic/Reykjavik", "northern_europe"], ["Arctic/Longyearbyen", "northern_europe"],
+      ["Europe/Berlin", "western_europe"], ["Europe/Paris", "western_europe"],
+      ["Europe/Lisbon", "southern_europe"], ["Europe/Rome", "southern_europe"], ["Atlantic/Azores", "southern_europe"],
+      ["Europe/Warsaw", "eastern_europe"], ["Europe/Kyiv", "eastern_europe"], ["Europe/Moscow", "eastern_europe"], ["Asia/Vladivostok", "eastern_europe"],
+      ["Africa/Cairo", "northern_africa"], ["Africa/Casablanca", "northern_africa"],
+      ["Africa/Lagos", "sub_saharan_africa"], ["Africa/Johannesburg", "sub_saharan_africa"], ["Indian/Mauritius", "sub_saharan_africa"],
+      ["Asia/Dubai", "western_asia"], ["Europe/Istanbul", "western_asia"], ["Asia/Nicosia", "western_asia"],
+      ["Asia/Tashkent", "central_asia"], ["Asia/Almaty", "central_asia"],
+      ["Asia/Kolkata", "southern_asia"], ["Asia/Calcutta", "southern_asia"], ["Asia/Tehran", "southern_asia"], ["Indian/Maldives", "southern_asia"],
+      ["Asia/Tokyo", "eastern_asia"], ["Asia/Shanghai", "eastern_asia"], ["Asia/Taipei", "eastern_asia"],
+      ["Asia/Bangkok", "south_eastern_asia"], ["Asia/Ho_Chi_Minh", "south_eastern_asia"], ["Asia/Saigon", "south_eastern_asia"],
+      ["Australia/Sydney", "oceania"], ["Pacific/Auckland", "oceania"], ["Pacific/Fiji", "oceania"], ["Pacific/Guam", "oceania"],
+      ["US/Pacific", "northern_america"], ["Europe/Kiev", "eastern_europe"], ["America/Buenos_Aires", "south_america"],
+      ["Antarctica/Troll", "other"], ["Antarctica/McMurdo", "other"],
+      ["UTC", "other"], ["Etc/UTC", "other"], ["Etc/GMT+5", "other"], ["+00:00", "other"], ["", "other"],
+      ["europe/berlin", "other"], ["Europe/Berlin ", "other"], ["Europe", "other"], ["Europe/Atlantis", "other"], ["northern_europe", "other"], ["constructor", "other"]
+    ]
   }
 }

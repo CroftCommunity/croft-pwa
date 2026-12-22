@@ -11,6 +11,14 @@ Contexts: site · pds-walker · tally
 
 ## 2026-12
 
+- **tally:** (2026-12-22) two new pure functions, exported. `placeOf(timeZone)` gives one of
+  seventeen parts of the world for a browser's time zone setting, from a table generated
+  out of the IANA time zone database 2026f and the United Nations grouping of countries
+  (`PLACE_TABLE_RELEASE` names the release; `tools/tally-places/` holds the generator and
+  its inputs). `agentOf({ userAgent, maxTouchPoints })` gives `{ browser, engine, system,
+  device }` as one word each, with no version, by the ordered rules of the contract § 2.
+  The table adds about 9.4 KB to the library (3.7 KB compressed). Neither function is
+  called until an app declares a kind that needs it.
 - **tally:** (2026-12-22) the contract is version 3 (`docs/TALLY-CONTRACT.md`): five new
   kinds a registry may declare, each counted once per day of use like the region. They are
   `place` (one of seventeen parts of the world), `browser`, `engine`, `system` and `device`,

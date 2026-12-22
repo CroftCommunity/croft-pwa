@@ -1,0 +1,832 @@
+{
+ "note": "Cases for agentOf (src/tally/agent.ts): the browser, engine, system and device type worked out from navigator.userAgent (ua) and navigator.maxTouchPoints (touch), by the ordered rules of docs/TALLY-CONTRACT.md § 2. Written by hand; no expected value was produced by the code under test. evidence: 'observed' = the string was read from a running browser; 'documentation' = the string is quoted whole from the page named; 'constructed' = a documented string with one thing changed, as the note says, to reach a rule no documented string reaches. No iPhone or iPad string is observed: no iOS device is registered.",
+ "sources": {
+  "playwright": {
+   "what": "navigator.userAgent on a blank page in the engines Playwright 1.61.1 carries (Chromium 149.0.7827.55, WebKit 26.5, Firefox 151.0), on macOS",
+   "observed": "2026-12-21"
+  },
+  "mdn-user-agent": {
+   "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/User-Agent",
+   "retrieved": "2026-12-22"
+  },
+  "mdn-firefox": {
+   "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/User-Agent/Firefox",
+   "retrieved": "2026-12-22"
+  },
+  "mdn-detection": {
+   "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Browser_detection_using_the_user_agent",
+   "retrieved": "2026-12-22"
+  },
+  "mdn-navigator": {
+   "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/navigator",
+   "retrieved": "2026-12-22"
+  },
+  "mdn-navigator-useragent": {
+   "url": "https://developer.mozilla.org/en-US/docs/Web/API/Navigator/userAgent",
+   "retrieved": "2026-12-22"
+  },
+  "chrome-desktop-mode": {
+   "url": "https://developer.chrome.com/blog/desktop-mode",
+   "retrieved": "2026-12-22"
+  },
+  "chrome-googlebook": {
+   "url": "https://developer.chrome.com/docs/extensions/how-to/googlebook",
+   "retrieved": "2026-12-22"
+  },
+  "webkit-bug-276931": {
+   "url": "https://bugs.webkit.org/show_bug.cgi?format=multiple&id=276931",
+   "retrieved": "2026-12-22",
+   "what": "strings quoted in a WebKit bug report as received from devices"
+  },
+  "webkit-safari-13": {
+   "url": "https://webkit.org/blog/9674/new-webkit-features-in-safari-13/",
+   "retrieved": "2026-12-22",
+   "what": "\"With the exception of iPad mini, Safari on iPad will now send a user-agent string that is identical to Safari on macOS.\""
+  },
+  "webkit-bug-278284": {
+   "url": "https://bugs.webkit.org/show_bug.cgi?id=278284",
+   "retrieved": "2026-12-22"
+  }
+ },
+ "cases": [
+  {
+   "id": "chromium-on-a-mac",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/149.0.7827.55 Safari/537.36",
+   "touch": 0,
+   "expect": {
+    "browser": "chrome",
+    "engine": "chromium",
+    "system": "macos",
+    "device": "desktop"
+   },
+   "evidence": "observed",
+   "source": "playwright",
+   "note": "observed Chromium 149 via Playwright 2026-12-21"
+  },
+  {
+   "id": "webkit-on-a-mac",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Safari/605.1.15",
+   "touch": 0,
+   "expect": {
+    "browser": "safari",
+    "engine": "webkit",
+    "system": "macos",
+    "device": "desktop"
+   },
+   "evidence": "observed",
+   "source": "playwright",
+   "note": "observed WebKit 26.5 via Playwright 2026-12-21"
+  },
+  {
+   "id": "firefox-on-a-mac",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:151.0) Gecko/20100101 Firefox/151.0",
+   "touch": 0,
+   "expect": {
+    "browser": "firefox",
+    "engine": "gecko",
+    "system": "macos",
+    "device": "desktop"
+   },
+   "evidence": "observed",
+   "source": "playwright",
+   "note": "observed Firefox 151 via Playwright 2026-12-21"
+  },
+  {
+   "id": "chrome-on-windows",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+   "touch": 0,
+   "expect": {
+    "browser": "chrome",
+    "engine": "chromium",
+    "system": "windows",
+    "device": "desktop"
+   },
+   "evidence": "documentation",
+   "source": "mdn-user-agent"
+  },
+  {
+   "id": "chrome-on-linux",
+   "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/51.0.2704.103 Safari/537.36",
+   "touch": 0,
+   "expect": {
+    "browser": "chrome",
+    "engine": "chromium",
+    "system": "linux",
+    "device": "desktop"
+   },
+   "evidence": "documentation",
+   "source": "mdn-user-agent"
+  },
+  {
+   "id": "edge-on-windows-names-chrome-too",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0",
+   "touch": 0,
+   "expect": {
+    "browser": "edge",
+    "engine": "chromium",
+    "system": "windows",
+    "device": "desktop"
+   },
+   "evidence": "documentation",
+   "source": "mdn-user-agent",
+   "note": "Edge before Chrome: the string says Chrome/ as well"
+  },
+  {
+   "id": "edge-on-a-mac",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0",
+   "touch": 0,
+   "expect": {
+    "browser": "edge",
+    "engine": "chromium",
+    "system": "macos",
+    "device": "desktop"
+   },
+   "evidence": "documentation",
+   "source": "mdn-user-agent"
+  },
+  {
+   "id": "opera-on-windows-is-other",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36 OPR/124.0.0.0 (Edition developer)",
+   "touch": 0,
+   "expect": {
+    "browser": "other",
+    "engine": "chromium",
+    "system": "windows",
+    "device": "desktop"
+   },
+   "evidence": "documentation",
+   "source": "mdn-user-agent",
+   "note": "Opera before Chrome"
+  },
+  {
+   "id": "opera-on-linux-is-other",
+   "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/51.0.2704.106 Safari/537.36 OPR/38.0.2220.41",
+   "touch": 0,
+   "expect": {
+    "browser": "other",
+    "engine": "chromium",
+    "system": "linux",
+    "device": "desktop"
+   },
+   "evidence": "documentation",
+   "source": "mdn-user-agent"
+  },
+  {
+   "id": "firefox-on-windows",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:124.0) Gecko/20100101 Firefox/124.0",
+   "touch": 0,
+   "expect": {
+    "browser": "firefox",
+    "engine": "gecko",
+    "system": "windows",
+    "device": "desktop"
+   },
+   "evidence": "documentation",
+   "source": "mdn-navigator-useragent"
+  },
+  {
+   "id": "firefox-on-linux",
+   "ua": "Mozilla/5.0 (X11; Linux x86_64; rv:10.0) Gecko/20100101 Firefox/10.0",
+   "touch": 0,
+   "expect": {
+    "browser": "firefox",
+    "engine": "gecko",
+    "system": "linux",
+    "device": "desktop"
+   },
+   "evidence": "documentation",
+   "source": "mdn-firefox"
+  },
+  {
+   "id": "safari-on-a-mac",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
+   "touch": 0,
+   "expect": {
+    "browser": "safari",
+    "engine": "webkit",
+    "system": "macos",
+    "device": "desktop"
+   },
+   "evidence": "documentation",
+   "source": "mdn-user-agent",
+   "note": "the same string with touch points is an iPad: see safari-on-an-ipad-says-macintosh"
+  },
+  {
+   "id": "chromeos-is-system-other",
+   "ua": "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
+   "touch": 0,
+   "expect": {
+    "browser": "chrome",
+    "engine": "chromium",
+    "system": "other",
+    "device": "desktop"
+   },
+   "evidence": "documentation",
+   "source": "chrome-googlebook",
+   "note": "CrOS before X11: the owner's decision, ChromeOS is system other"
+  },
+  {
+   "id": "chrome-on-an-android-phone",
+   "ua": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36",
+   "touch": 5,
+   "expect": {
+    "browser": "chrome",
+    "engine": "chromium",
+    "system": "android",
+    "device": "phone"
+   },
+   "evidence": "documentation",
+   "source": "mdn-user-agent",
+   "note": "Android before Linux: the string says Linux too"
+  },
+  {
+   "id": "chrome-on-an-android-tablet-has-no-mobile",
+   "ua": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
+   "touch": 5,
+   "expect": {
+    "browser": "chrome",
+    "engine": "chromium",
+    "system": "android",
+    "device": "tablet"
+   },
+   "evidence": "documentation",
+   "source": "chrome-desktop-mode"
+  },
+  {
+   "id": "an-android-tablet-asking-for-the-desktop-site-is-a-linux-desktop",
+   "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
+   "touch": 5,
+   "expect": {
+    "browser": "chrome",
+    "engine": "chromium",
+    "system": "linux",
+    "device": "desktop"
+   },
+   "evidence": "documentation",
+   "source": "chrome-desktop-mode",
+   "note": "KNOWN LIMIT: it says it is a desktop and is counted as one, touch points or not"
+  },
+  {
+   "id": "edge-on-android",
+   "ua": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36 EdgA/141.0.0.0",
+   "touch": 5,
+   "expect": {
+    "browser": "edge",
+    "engine": "chromium",
+    "system": "android",
+    "device": "phone"
+   },
+   "evidence": "documentation",
+   "source": "mdn-user-agent"
+  },
+  {
+   "id": "opera-on-android-is-other",
+   "ua": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36 OPR/92.0.0.0",
+   "touch": 5,
+   "expect": {
+    "browser": "other",
+    "engine": "chromium",
+    "system": "android",
+    "device": "phone"
+   },
+   "evidence": "documentation",
+   "source": "mdn-user-agent"
+  },
+  {
+   "id": "samsung-internet-is-other",
+   "ua": "Mozilla/5.0 (Linux; Android 9; SAMSUNG SM-G955F Build/PPR1.180610.011) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/9.4 Chrome/67.0.3396.87 Mobile Safari/537.36",
+   "touch": 5,
+   "expect": {
+    "browser": "other",
+    "engine": "chromium",
+    "system": "android",
+    "device": "phone"
+   },
+   "evidence": "documentation",
+   "source": "mdn-navigator",
+   "note": "Samsung Internet before Chrome"
+  },
+  {
+   "id": "firefox-on-an-android-phone-says-no-linux",
+   "ua": "Mozilla/5.0 (Android 15; Mobile; rv:136.0) Gecko/136.0 Firefox/136.0",
+   "touch": 5,
+   "expect": {
+    "browser": "firefox",
+    "engine": "gecko",
+    "system": "android",
+    "device": "phone"
+   },
+   "evidence": "documentation",
+   "source": "mdn-detection"
+  },
+  {
+   "id": "firefox-on-an-android-tablet",
+   "ua": "Mozilla/5.0 (Android 4.4; Tablet; rv:41.0) Gecko/41.0 Firefox/41.0",
+   "touch": 5,
+   "expect": {
+    "browser": "firefox",
+    "engine": "gecko",
+    "system": "android",
+    "device": "tablet"
+   },
+   "evidence": "documentation",
+   "source": "mdn-firefox"
+  },
+  {
+   "id": "firefox-focus-on-android-names-chrome",
+   "ua": "Mozilla/5.0 (Linux; Android 7.0) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Focus/1.0 Chrome/59.0.3029.83 Mobile Safari/537.36",
+   "touch": 5,
+   "expect": {
+    "browser": "chrome",
+    "engine": "chromium",
+    "system": "android",
+    "device": "phone"
+   },
+   "evidence": "documentation",
+   "source": "mdn-firefox",
+   "note": "Chrome before Safari: the string has Version/ and Safari/ as well. KNOWN LIMIT: Focus is counted as what its string says"
+  },
+  {
+   "id": "the-old-android-browser-says-safari",
+   "ua": "Mozilla/5.0 (Linux; U; Android 4.0.3; de-ch; HTC Sensation Build/IML74K) AppleWebKit/534.30 (KHTML, like Gecko) Version/4.0 Mobile Safari/534.30",
+   "touch": 1,
+   "expect": {
+    "browser": "safari",
+    "engine": "webkit",
+    "system": "android",
+    "device": "phone"
+   },
+   "evidence": "documentation",
+   "source": "mdn-detection",
+   "note": "KNOWN LIMIT: counted as what it calls itself"
+  },
+  {
+   "id": "safari-on-an-iphone",
+   "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1",
+   "touch": 5,
+   "expect": {
+    "browser": "safari",
+    "engine": "webkit",
+    "system": "ios",
+    "device": "phone"
+   },
+   "evidence": "documentation",
+   "source": "mdn-user-agent"
+  },
+  {
+   "id": "safari-on-an-ipad-that-says-ipad",
+   "ua": "Mozilla/5.0 (iPad; CPU OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+   "touch": 5,
+   "expect": {
+    "browser": "safari",
+    "engine": "webkit",
+    "system": "ios",
+    "device": "tablet"
+   },
+   "evidence": "documentation",
+   "source": "webkit-bug-276931",
+   "note": "Mobile without Android is not a phone"
+  },
+  {
+   "id": "safari-on-an-ipad-says-macintosh",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
+   "touch": 5,
+   "expect": {
+    "browser": "safari",
+    "engine": "webkit",
+    "system": "ios",
+    "device": "tablet"
+   },
+   "evidence": "documentation",
+   "source": "webkit-safari-13",
+   "note": "the string is safari-on-a-mac's, as WebKit documents; five touch points make it an iPad"
+  },
+  {
+   "id": "chrome-on-an-iphone-is-webkit",
+   "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/126.0.6478.153 Mobile/15E148 Safari/604.1",
+   "touch": 5,
+   "expect": {
+    "browser": "chrome",
+    "engine": "webkit",
+    "system": "ios",
+    "device": "phone"
+   },
+   "evidence": "documentation",
+   "source": "webkit-bug-276931"
+  },
+  {
+   "id": "chrome-on-an-ipad-is-webkit",
+   "ua": "Mozilla/5.0 (iPad; CPU OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/125.0.6422.80 Mobile/15E148 Safari/604.1",
+   "touch": 5,
+   "expect": {
+    "browser": "chrome",
+    "engine": "webkit",
+    "system": "ios",
+    "device": "tablet"
+   },
+   "evidence": "documentation",
+   "source": "webkit-bug-276931"
+  },
+  {
+   "id": "firefox-on-an-iphone-is-webkit",
+   "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 12_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/7.0.4 Mobile/16B91 Safari/605.1.15",
+   "touch": 5,
+   "expect": {
+    "browser": "firefox",
+    "engine": "webkit",
+    "system": "ios",
+    "device": "phone"
+   },
+   "evidence": "documentation",
+   "source": "mdn-firefox"
+  },
+  {
+   "id": "firefox-on-an-ipod",
+   "ua": "Mozilla/5.0 (iPod touch; CPU iPhone OS 8_3 like Mac OS X) AppleWebKit/600.1.4 (KHTML, like Gecko) FxiOS/1.0 Mobile/12F69 Safari/600.1.4",
+   "touch": 5,
+   "expect": {
+    "browser": "firefox",
+    "engine": "webkit",
+    "system": "ios",
+    "device": "phone"
+   },
+   "evidence": "documentation",
+   "source": "mdn-firefox"
+  },
+  {
+   "id": "firefox-on-an-ipad-says-it-is-safari",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_4) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.1 Safari/605.1.15",
+   "touch": 5,
+   "expect": {
+    "browser": "safari",
+    "engine": "webkit",
+    "system": "ios",
+    "device": "tablet"
+   },
+   "evidence": "documentation",
+   "source": "mdn-firefox",
+   "note": "KNOWN LIMIT: MDN gives this as Firefox's string on an iPad; it is Safari's, so it is counted as Safari"
+  },
+  {
+   "id": "facebook-in-app-on-an-iphone-is-other",
+   "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/463.0.0.32.110;FBBV/612837805;FBDV/iPhone16,2;FBMD/iPhone;FBSN/iOS;FBSV/17.5.1;FBSS/3;FBCR/;FBID/phone;FBLC/en_GB;FBOP/80]",
+   "touch": 5,
+   "expect": {
+    "browser": "other",
+    "engine": "webkit",
+    "system": "ios",
+    "device": "phone"
+   },
+   "evidence": "documentation",
+   "source": "webkit-bug-276931"
+  },
+  {
+   "id": "the-google-app-on-an-iphone-is-other",
+   "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) GSA/320.0.639621854 Mobile/15E148 Safari/604.1",
+   "touch": 5,
+   "expect": {
+    "browser": "other",
+    "engine": "webkit",
+    "system": "ios",
+    "device": "phone"
+   },
+   "evidence": "documentation",
+   "source": "webkit-bug-276931",
+   "note": "Safari/ without Version/ is not Safari"
+  },
+  {
+   "id": "wechat-on-an-iphone-is-other",
+   "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.49(0x18003137) NetType/WIFI Language/zh_CN",
+   "touch": 5,
+   "expect": {
+    "browser": "other",
+    "engine": "webkit",
+    "system": "ios",
+    "device": "phone"
+   },
+   "evidence": "documentation",
+   "source": "webkit-bug-276931"
+  },
+  {
+   "id": "firefox-os-is-no-system-and-no-phone",
+   "ua": "Mozilla/5.0 (Mobile; rv:15.0) Gecko/15.0 Firefox/15.0",
+   "touch": 5,
+   "expect": {
+    "browser": "firefox",
+    "engine": "gecko",
+    "system": "other",
+    "device": "desktop"
+   },
+   "evidence": "documentation",
+   "source": "mdn-firefox",
+   "note": "KNOWN LIMIT: a device that is none of the three is a desktop"
+  },
+  {
+   "id": "the-first-edge-on-an-xbox",
+   "ua": "Mozilla/5.0 (Windows Phone 10.0; Android 6.0.1; Xbox; Xbox One) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/58.0.3029.110 Mobile Safari/537.36 Edge/16.16299",
+   "touch": 0,
+   "expect": {
+    "browser": "chrome",
+    "engine": "chromium",
+    "system": "android",
+    "device": "phone"
+   },
+   "evidence": "documentation",
+   "source": "mdn-detection",
+   "note": "KNOWN LIMIT: the first Edge says Chrome/ and Edge/, not Edg/; this one also says Android, which is tried before Windows"
+  },
+  {
+   "id": "a-crawler-is-other",
+   "ua": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+   "touch": 0,
+   "expect": {
+    "browser": "other",
+    "engine": "other",
+    "system": "other",
+    "device": "desktop"
+   },
+   "evidence": "documentation",
+   "source": "mdn-user-agent"
+  },
+  {
+   "id": "edge-on-an-iphone",
+   "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) EdgiOS/126.0.2592.56 Mobile/15E148 Safari/604.1",
+   "touch": 5,
+   "expect": {
+    "browser": "edge",
+    "engine": "webkit",
+    "system": "ios",
+    "device": "phone"
+   },
+   "evidence": "constructed",
+   "source": "mdn-user-agent",
+   "note": "chrome-on-an-iphone-is-webkit with CriOS/ replaced by the EdgiOS/<version> token MDN documents"
+  },
+  {
+   "id": "opera-on-an-iphone-is-other",
+   "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1 OPT/5.0.5",
+   "touch": 5,
+   "expect": {
+    "browser": "other",
+    "engine": "webkit",
+    "system": "ios",
+    "device": "phone"
+   },
+   "evidence": "constructed",
+   "source": "mdn-user-agent",
+   "note": "safari-on-an-iphone with the OPT/<version> token MDN documents; Opera before Safari"
+  },
+  {
+   "id": "an-android-webview-is-other",
+   "ua": "Mozilla/5.0 (Linux; Android 10; K; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.0.0 Mobile Safari/537.36",
+   "touch": 5,
+   "expect": {
+    "browser": "other",
+    "engine": "chromium",
+    "system": "android",
+    "device": "phone"
+   },
+   "evidence": "constructed",
+   "source": "mdn-user-agent",
+   "note": "chrome-on-an-android-phone with the WebView marker; no vendor page with a full string was found"
+  },
+  {
+   "id": "instagram-on-android-is-other",
+   "ua": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36 Instagram 300.0.0.29.110 Android",
+   "touch": 5,
+   "expect": {
+    "browser": "other",
+    "engine": "chromium",
+    "system": "android",
+    "device": "phone"
+   },
+   "evidence": "constructed",
+   "source": "mdn-user-agent",
+   "note": "chrome-on-an-android-phone with an Instagram token; no vendor page with a full string was found"
+  },
+  {
+   "id": "facebook-on-android-by-its-app-name-token",
+   "ua": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36 [FBAN/FB4A;FBLC/en_GB;]",
+   "touch": 5,
+   "expect": {
+    "browser": "other",
+    "engine": "chromium",
+    "system": "android",
+    "device": "phone"
+   },
+   "evidence": "constructed",
+   "source": "mdn-user-agent",
+   "note": "chrome-on-an-android-phone with the FBAN token of facebook-in-app-on-an-iphone-is-other"
+  },
+  {
+   "id": "facebook-on-android-by-its-app-version-token",
+   "ua": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/463.0.0.32.110;]",
+   "touch": 5,
+   "expect": {
+    "browser": "other",
+    "engine": "chromium",
+    "system": "android",
+    "device": "phone"
+   },
+   "evidence": "constructed",
+   "source": "mdn-user-agent",
+   "note": "chrome-on-an-android-phone with the FBAV token"
+  },
+  {
+   "id": "an-android-build-number-that-starts-opr-is-not-opera",
+   "ua": "Mozilla/5.0 (Linux; Android 8.0.0; Pixel 2 Build/OPR6.170623.013) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/62.0.3202.84 Mobile Safari/537.36",
+   "touch": 5,
+   "expect": {
+    "browser": "chrome",
+    "engine": "chromium",
+    "system": "android",
+    "device": "phone"
+   },
+   "evidence": "constructed",
+   "source": "mdn-navigator",
+   "note": "the shape of samsung-internet-is-other's device part, with an Android 8 build number: why the rule is OPR/ and not OPR"
+  },
+  {
+   "id": "chrome-s-desktop-string-on-a-touch-macintosh-is-webkit",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+   "touch": 5,
+   "expect": {
+    "browser": "chrome",
+    "engine": "webkit",
+    "system": "ios",
+    "device": "tablet"
+   },
+   "evidence": "constructed",
+   "source": "mdn-user-agent",
+   "note": "MDN's Chrome on macOS string, with five touch points: on iOS the engine is WebKit whatever the string says"
+  },
+  {
+   "id": "a-macintosh-with-one-touch-point-is-a-mac",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
+   "touch": 1,
+   "expect": {
+    "browser": "safari",
+    "engine": "webkit",
+    "system": "macos",
+    "device": "desktop"
+   },
+   "evidence": "constructed",
+   "source": "mdn-user-agent",
+   "note": "more than one touch point, not one or more"
+  },
+  {
+   "id": "a-macintosh-with-two-touch-points-is-an-ipad",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
+   "touch": 2,
+   "expect": {
+    "browser": "safari",
+    "engine": "webkit",
+    "system": "ios",
+    "device": "tablet"
+   },
+   "evidence": "constructed",
+   "source": "mdn-user-agent",
+   "note": "safari-on-a-mac with two touch points: the least that makes an iPad"
+  },
+  {
+   "id": "windows-with-a-touch-screen-is-a-desktop",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+   "touch": 10,
+   "expect": {
+    "browser": "chrome",
+    "engine": "chromium",
+    "system": "windows",
+    "device": "desktop"
+   },
+   "evidence": "constructed",
+   "source": "mdn-user-agent",
+   "note": "touch points matter only beside Macintosh"
+  },
+  {
+   "id": "gecko-that-is-not-firefox-is-engine-other",
+   "ua": "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Thunderbird/128.0",
+   "touch": 0,
+   "expect": {
+    "browser": "other",
+    "engine": "other",
+    "system": "linux",
+    "device": "desktop"
+   },
+   "evidence": "constructed",
+   "source": "mdn-firefox",
+   "note": "MDN's form for other Gecko applications, filled in: the engine rule asks for Gecko/ and Firefox/"
+  },
+  {
+   "id": "firefox-with-no-gecko-token-is-engine-other",
+   "ua": "Mozilla/5.0 (X11; Linux x86_64) Firefox/128.0",
+   "touch": 0,
+   "expect": {
+    "browser": "firefox",
+    "engine": "other",
+    "system": "linux",
+    "device": "desktop"
+   },
+   "evidence": "constructed",
+   "source": "mdn-firefox",
+   "note": "not a string any browser sends: the other half of the Gecko/ and Firefox/ rule"
+  },
+  {
+   "id": "chromium-by-its-own-name",
+   "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chromium/120.0.0.0 Safari/537.36",
+   "touch": 0,
+   "expect": {
+    "browser": "other",
+    "engine": "chromium",
+    "system": "linux",
+    "device": "desktop"
+   },
+   "evidence": "constructed",
+   "source": "mdn-detection",
+   "note": "MDN lists the Chromium/xyz token; with no Chrome/ the browser is other and the engine is still Chromium"
+  },
+  {
+   "id": "version-without-safari-is-not-safari",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0",
+   "touch": 0,
+   "expect": {
+    "browser": "other",
+    "engine": "webkit",
+    "system": "macos",
+    "device": "desktop"
+   },
+   "evidence": "constructed",
+   "source": "webkit-bug-278284",
+   "note": "the form that bug gives for an app's web view, with no application name"
+  },
+  {
+   "id": "x11-without-linux-is-linux",
+   "ua": "Mozilla/5.0 (X11; FreeBSD amd64; rv:128.0) Gecko/20100101 Firefox/128.0",
+   "touch": 0,
+   "expect": {
+    "browser": "firefox",
+    "engine": "gecko",
+    "system": "linux",
+    "device": "desktop"
+   },
+   "evidence": "constructed",
+   "source": "mdn-firefox",
+   "note": "firefox-on-linux's shape on another X11 system"
+  },
+  {
+   "id": "linux-without-x11-is-linux-and-a-television-is-a-desktop",
+   "ua": "Mozilla/5.0 (Linux; Tizen 2.3) AppleWebKit/538.1 (KHTML, like Gecko) Version/2.3 TV Safari/538.1",
+   "touch": 0,
+   "expect": {
+    "browser": "safari",
+    "engine": "webkit",
+    "system": "linux",
+    "device": "desktop"
+   },
+   "evidence": "constructed",
+   "source": "mdn-detection",
+   "note": "KNOWN LIMIT: a device that is none of the three is a desktop"
+  },
+  {
+   "id": "letter-case-is-exact",
+   "ua": "mozilla/5.0 (linux; android 10; k) applewebkit/537.36 (khtml, like gecko) chrome/143.0.0.0 mobile safari/537.36",
+   "touch": 5,
+   "expect": {
+    "browser": "other",
+    "engine": "other",
+    "system": "other",
+    "device": "desktop"
+   },
+   "evidence": "constructed",
+   "source": "mdn-user-agent",
+   "note": "chrome-on-an-android-phone in lower case"
+  },
+  {
+   "id": "an-empty-string",
+   "ua": "",
+   "touch": 0,
+   "expect": {
+    "browser": "other",
+    "engine": "other",
+    "system": "other",
+    "device": "desktop"
+   },
+   "evidence": "constructed",
+   "source": "mdn-user-agent",
+   "note": "nothing to read"
+  },
+  {
+   "id": "a-string-that-is-not-a-user-agent",
+   "ua": "not a browser at all",
+   "touch": 0,
+   "expect": {
+    "browser": "other",
+    "engine": "other",
+    "system": "other",
+    "device": "desktop"
+   },
+   "evidence": "constructed",
+   "source": "mdn-user-agent",
+   "note": "nothing recognised"
+  }
+ ]
+}
