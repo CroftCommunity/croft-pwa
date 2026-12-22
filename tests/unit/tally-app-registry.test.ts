@@ -9,23 +9,60 @@ describe("croft-pwa's tally registry", () => {
   it('declares the thirteen pages and the theme switch', () => {
     expect(entries.filter(([, m]) => m.type === 'page')).toHaveLength(13);
     expect(entries.filter(([, m]) => m.type === 'feature').map(([n]) => n)).toEqual(['feature_theme_toggle']);
-    expect(entries).toHaveLength(20);
+    // 13 pages + 1 feature + 3 timings + 2 moves + 5 once-a-day
+    expect(entries).toHaveLength(24);
   });
 
-  it('turns on the three common timings and the region counter under the contract\'s names', () => {
+  it('turns on the three common timings under the contract\'s names', () => {
     expect(entries.filter(([, m]) => m.type === 'timing').map(([n]) => n)).toEqual(['time_load', 'time_fcp', 'time_lcp']);
-    expect(entries.filter(([, m]) => m.type === 'region').map(([n]) => n)).toEqual(['active_day']);
   });
 
-  it('declares none of the five kinds contract version 3 adds: the receiver must know them first', () => {
-    // Merging is deploying. Until the receiver's copy of this registry holds the new kinds,
-    // this site must send exactly what it sent before (plan
-    // 2026-12-21-plan-tally-places-and-agents.md, landing order step 5).
-    const added = ['place', 'browser', 'engine', 'system', 'device'];
-    expect(entries.filter(([, m]) => added.includes(m.type))).toEqual([]);
-    expect([...expandRegistry(REGISTRY).keys()].filter((name) => name.startsWith('active_')).sort()).toEqual([
-      'active_day__africa', 'active_day__americas', 'active_day__asia', 'active_day__europe', 'active_day__other', 'active_day__pacific',
-    ]);
+  it('no longer declares the six-region counter', () => {
+    // The receiver's copy keeps `active_day` for 35 days, for counts devices still hold
+    // (plan 2026-12-21-plan-tally-places-and-agents.md); this site stops making them.
+    expect(entries.filter(([, m]) => (m.type as string) === 'region')).toEqual([]);
+    expect(Object.keys(REGISTRY.metrics)).not.toContain('active_day');
+    expect([...expandRegistry(REGISTRY).keys()].filter((name) => name.startsWith('active_day'))).toEqual([]);
+  });
+
+  it('declares the five once-a-day kinds of contract version 3, each with the approved sentence', () => {
+    // The owner's words (the plan's "The words a visitor reads"), without the final full
+    // stop: the panel adds it, as it does for every counter's line.
+    const approved: Record<string, readonly [string, string]> = {
+      active_place: ['place', "That the app was used on a given day, and in which of seventeen parts of the world, taken from this device's time zone setting (never from its address)"],
+      active_browser: ['browser', 'That the app was used on a given day, and in which kind of browser (Chrome, Safari, Firefox, Edge or another), with no version'],
+      active_engine: ['engine', 'That the app was used on a given day, and on which browser engine (Chromium, WebKit, Gecko or another), with no version'],
+      active_system: ['system', 'That the app was used on a given day, and on which kind of system (Android, iOS, Windows, macOS, Linux or another), with no version'],
+      active_device: ['device', 'That the app was used on a given day, and whether on a phone, a tablet or a desktop'],
+    };
+    const onceADay = entries.filter(([name]) => name.startsWith('active_'));
+    expect(onceADay.map(([name]) => name)).toEqual(Object.keys(approved));
+    for (const [name, meta] of onceADay) {
+      expect([meta.type, meta.disclosure], name).toEqual(approved[name]);
+      expect(meta.expires, name).toBe('2027-12-31');
+    }
+    // They are the last five, so the page's sentence under the list sits under them.
+    expect(entries.slice(-5).map(([name]) => name)).toEqual(Object.keys(approved));
+  });
+
+  it('no counter\'s line ends with a full stop: the panel adds one', () => {
+    for (const [name, meta] of entries) expect(meta.disclosure, name).not.toMatch(/\.\s*$/);
+  });
+
+  it('expands the five to the contract\'s 35 names, written out', () => {
+    expect([...expandRegistry(REGISTRY).keys()].filter((name) => name.startsWith('active_')).sort()).toEqual(
+      [
+        ...['chrome', 'edge', 'firefox', 'other', 'safari'].map((v) => `active_browser__${v}`),
+        ...['desktop', 'phone', 'tablet'].map((v) => `active_device__${v}`),
+        ...['chromium', 'gecko', 'other', 'webkit'].map((v) => `active_engine__${v}`),
+        ...[
+          'caribbean', 'central_america', 'central_asia', 'eastern_asia', 'eastern_europe', 'northern_africa',
+          'northern_america', 'northern_europe', 'oceania', 'other', 'south_america', 'south_eastern_asia',
+          'southern_asia', 'southern_europe', 'sub_saharan_africa', 'western_asia', 'western_europe',
+        ].map((v) => `active_place__${v}`),
+        ...['android', 'ios', 'linux', 'macos', 'other', 'windows'].map((v) => `active_system__${v}`),
+      ],
+    );
   });
 
   it('declares two moves, each between two pages it counts', () => {
@@ -39,9 +76,10 @@ describe("croft-pwa's tally registry", () => {
     }
   });
 
-  it('expands to 43 names on the wire', () => {
-    // 13 pages + 1 feature + 2 moves + 3 timings x 7 buckets + 6 regions
-    expect(expandRegistry(REGISTRY).size).toBe(43);
+  it('expands to 72 names on the wire', () => {
+    // 13 pages + 1 feature + 2 moves + 3 timings x 7 buckets
+    // + 17 places + 5 browsers + 4 engines + 6 systems + 3 devices
+    expect(expandRegistry(REGISTRY).size).toBe(72);
   });
 
   it('gives every counter a plain-language line and a real day it stops', () => {

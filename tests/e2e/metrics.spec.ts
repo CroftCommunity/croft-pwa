@@ -15,6 +15,19 @@ interface Report {
 }
 
 const today = (): string => new Date().toISOString().slice(0, 10);
+/**
+ * What the first use of a day counts in this suite's browser: one name of each once-a-day
+ * kind. By hand from the contract's tables (docs/TALLY-CONTRACT.md § 2): Europe/Lisbon is
+ * Southern Europe, and Playwright's Desktop Chrome says Windows and `Chrome/` with no `Edg`
+ * (the derivation is written out in tally-kinds.spec.ts).
+ */
+const ONCE_A_DAY = {
+  active_place__southern_europe: 1,
+  active_browser__chrome: 1,
+  active_engine__chromium: 1,
+  active_system__windows: 1,
+  active_device__desktop: 1,
+} as const;
 const part = (name: string): string => `[data-tally="${name}"]`;
 const count = (name: string): string => part(`count:${today()}:${name}`);
 
@@ -119,8 +132,8 @@ test('the visitor\'s own choice beats the privacy signal, and lasts', async ({ p
   await expect(page.locator(part('sharing-state'))).toHaveText('Sharing is on because you turned it on.');
   await expect(page.locator(part('last-attempt'))).toContainText('logged to the console at');
   // Only the visit made after choosing: the first was counted while sharing was off. The
-  // day's region is counted once more now that sharing is on, so the day is not missing.
-  expect(reports.map((r) => r.counts)).toEqual([{ page_metrics: 1, active_day__europe: 1 }]);
+  // day's once-a-day names are counted once more now that sharing is on, so the day is not missing.
+  expect(reports.map((r) => r.counts)).toEqual([{ page_metrics: 1, ...ONCE_A_DAY }]);
   await expect(page.locator(count('page_metrics'))).toContainText('not shared 1');
 });
 
@@ -197,7 +210,98 @@ test('what was counted before sharing became the default stays on the device', a
   await expect(page.locator(part('last-attempt'))).toContainText('logged to the console at');
   await expect(page.locator(count('page_home'))).toContainText('not shared 3');
   await expect(page.locator(count('page_home'))).not.toContainText('logged');
-  expect(reports.map((r) => r.counts)).toEqual([{ page_metrics: 1, active_day__europe: 1 }]);
+  expect(reports.map((r) => r.counts)).toEqual([{ page_metrics: 1, ...ONCE_A_DAY }]);
+});
+
+test('a six-region count made before the change is still shown and still sent, and the day is not counted twice', async ({ page }) => {
+  // The bundle before this change counted `active_day__europe` and stamped the day. A device
+  // holding that count unsent must still send it: the receiver accepts the old name for 35
+  // days. The day is already stamped, so none of the new names is counted until tomorrow.
+  const reports = watchReports(page);
+  await seed(page, {
+    'tally:croft-pwa:no-receiver:counts': JSON.stringify({
+      v: 1,
+      periods: { [today()]: { counted: { page_home: 1, active_day__europe: 1 }, local: {} } },
+      events: [],
+    }),
+    'tally:croft-pwa:no-receiver:day': today(),
+  });
+  await page.goto('/metrics.html');
+  await expect(page.locator(part('last-attempt'))).toContainText('logged to the console at');
+  expect(reports.map((r) => r.counts)).toEqual([{ page_home: 1, active_day__europe: 1, page_metrics: 1 }]);
+  await expect(page.locator(count('active_day__europe'))).toContainText('logged 1');
+  await expect(page.locator(`[data-tally^="count:${today()}:active_"]`)).toHaveCount(1);
+});
+
+test('a six-region count left unsent from an earlier day goes out under that day, beside today\'s new names', async ({ page }) => {
+  const reports = watchReports(page);
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  await seed(page, {
+    'tally:croft-pwa:no-receiver:counts': JSON.stringify({
+      v: 1,
+      periods: { [yesterday]: { counted: { page_home: 2, active_day__europe: 1 }, local: {} } },
+      events: [],
+    }),
+    'tally:croft-pwa:no-receiver:day': yesterday,
+  });
+  await page.goto('/metrics.html');
+  await expect(page.locator(part('next-empty'))).toHaveText('Nothing is waiting to be sent.');
+  await expect(page.locator(part(`count:${yesterday}:active_day__europe`))).toContainText('logged 1');
+  const byPeriod = Object.fromEntries(reports.map((r) => [r.period, r.counts]));
+  expect(byPeriod).toEqual({
+    [yesterday]: { page_home: 2, active_day__europe: 1 },
+    [today()]: { page_metrics: 1, ...ONCE_A_DAY },
+  });
+});
+
+test('the page says, above the panel, that it is about the usage receiver and not the host', async ({ page }) => {
+  await page.goto('/metrics.html');
+  const scope = page.locator('[data-metrics="scope"]');
+  await expect(scope).toHaveText(
+    'This page is about what the usage receiver gets and keeps. The host that serves these pages is separate, and sees what any web host sees.',
+  );
+  // Before the panel, in reading order.
+  expect(await scope.evaluate((node) => {
+    const panel = document.querySelector('.tally-panel');
+    return panel !== null && (node.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 && !panel.contains(node);
+  })).toBe(true);
+});
+
+test('the five once-a-day counters are listed last with their sentences, and the page\'s sentence sits directly under the list', async ({ page }) => {
+  await page.goto('/metrics.html');
+  const lines: Record<string, string> = {
+    active_place: 'active_place — That the app was used on a given day, and in which of seventeen parts of the world, taken from this device\'s time zone setting (never from its address). place · expires 2027-12-31',
+    active_browser: 'active_browser — That the app was used on a given day, and in which kind of browser (Chrome, Safari, Firefox, Edge or another), with no version. browser · expires 2027-12-31',
+    active_engine: 'active_engine — That the app was used on a given day, and on which browser engine (Chromium, WebKit, Gecko or another), with no version. engine · expires 2027-12-31',
+    active_system: 'active_system — That the app was used on a given day, and on which kind of system (Android, iOS, Windows, macOS, Linux or another), with no version. system · expires 2027-12-31',
+    active_device: 'active_device — That the app was used on a given day, and whether on a phone, a tablet or a desktop. device · expires 2027-12-31',
+  };
+  for (const [name, text] of Object.entries(lines)) await expect(page.locator(part(`registry:${name}`))).toHaveText(text);
+  await expect(page.locator(part('registry:active_day'))).toHaveCount(0);
+  await expect(page.getByText('six broad regions')).toHaveCount(0);
+  const listed = await page.locator('[data-tally^="registry:"]').evaluateAll((items) => items.map((li) => li.getAttribute('data-tally')));
+  expect(listed.slice(-5)).toEqual(Object.keys(lines).map((name) => `registry:${name}`));
+
+  const sentence = 'Each of these is worked out on this device and reaches the usage receiver as a single word. The receiver never reads or stores the time zone or the browser\'s full description.';
+  const under = page.locator('[data-metrics="single-word"]');
+  await expect(under).toHaveText(sentence);
+  const directlyUnder = (): Promise<boolean> =>
+    page.evaluate(() => {
+      const list = document.querySelector('[data-tally="registry:active_device"]')?.parentElement;
+      const notes = document.querySelectorAll('[data-metrics="single-word"]');
+      return notes.length === 1 && list?.nextElementSibling === notes[0];
+    });
+  expect(await directlyUnder()).toBe(true);
+
+  // The panel draws itself again on every press; the sentence is still there, once.
+  await page.locator(part('sharing-toggle')).click();
+  await expect(page.locator(part('sharing-state'))).toHaveText('Sharing is off because you turned it off.');
+  await expect(under).toHaveText(sentence);
+  expect(await directlyUnder()).toBe(true);
+  await page.locator(part('clear')).click();
+  await expect(page.locator(part('counts-empty'))).toBeVisible();
+  await expect(under).toHaveText(sentence);
+  expect(await directlyUnder()).toBe(true);
 });
 
 for (const [oldValue, sentence] of [

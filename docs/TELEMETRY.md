@@ -69,9 +69,10 @@ already has it does not add it twice.
 - **Timings** (`tally.time`, `tally.timer`, `commonTimings`): a duration is counted in one of
   seven fixed ranges, never as the number itself. An app turns on the three common ones
   (load, first contentful paint, largest contentful paint) by declaring them.
-- **Region**: the first count of a UTC day also counts one of six broad regions, read from
-  the browser's time zone through a closed table (`regionOf`). Nothing comes from the
-  connection.
+- **Region**: for an app that declares it, the first count of a UTC day also counts one of
+  six broad regions, read from the browser's time zone through a closed table (`regionOf`).
+  Nothing comes from the connection. croft-pwa declared it (`active_day`) until 2026-12-22
+  and now declares a place instead.
 - **Place, and what the browser is** (contract version 3): five more kinds an app may
   declare, counted on the same trigger and under the same single day stamp as the region.
   `place` is one of seventeen parts of the world, from the whole time zone name
@@ -80,8 +81,8 @@ already has it does not add it twice.
   `navigator.userAgent` and `navigator.maxTouchPoints` (`agentOf`). `createTally` takes
   `timeZone` and `agent` so a test needs no browser; an app passes neither. The library
   reads the time zone or the string only for an app that declares a kind that needs it,
-  and an app that declares none of the six keeps no day stamp. **croft-pwa declares only
-  the region today**: the receiver has to know the new kinds before any app sends them.
+  and an app that declares none of the six keeps no day stamp. **croft-pwa declares these
+  five and no region** (2026-12-22; see "What runs here today").
 - **Moves** (`tally.arrive`, `watchPage`): for a pair of pages the app declares, going from
   one to the other is counted. The previous page is remembered in the tab's own storage,
   shown on the panel, and never sent. Only a link followed from one of the app's own pages
@@ -104,6 +105,29 @@ what became of each, the exact next report, and names the host a report goes to.
 build and every PR preview have no receiver set: they use the console transport, a report is
 written to the console with the `[tally]` tag, nothing leaves the device, and the Metrics
 page says "logged" where the published site says "sent".
+
+**What this site counts** (`src/tally-registry.ts`, 72 names on the wire): its thirteen
+pages, the theme switch, three timings in seven ranges each, two moves, and, since
+2026-12-22, five once-a-day counts: `active_place` (one of seventeen parts of the world,
+from the time zone setting), `active_browser`, `active_engine`, `active_system` and
+`active_device` (one word each, no version). The first use of a UTC day adds one to one
+name of each, so a day's first report carries five such names (in the gate's browser:
+`active_place__southern_europe`, `active_browser__chrome`, `active_engine__chromium`,
+`active_system__windows`, `active_device__desktop`). The six-region count (`active_day`) is
+no longer made. A device that still holds an unsent `active_day__…` count from before
+shows it and sends it as before, and the receiver's copy of this registry keeps that name
+for 35 days so it is not dropped (a deliberate difference between the two copies; plan
+`plans/2026-12-21-plan-tally-places-and-agents.md`). A device already counted on the day
+of the change counts none of the five until the next day.
+
+The Metrics page adds two sentences of its own to the panel (the owner's words). In the
+introduction, above the panel: "This page is about what the usage receiver gets and keeps.
+The host that serves these pages is separate, and sees what any web host sees." Directly
+under the panel's list of counters, where the five once-a-day counters are the last lines:
+"Each of these is worked out on this device and reaches the usage receiver as a single
+word. The receiver never reads or stores the time zone or the browser's full description."
+The page puts the second one in place itself, after each time the panel draws
+(`src/pages/metrics.ts`); the library's panel has no option for it.
 
 Where a build sends is fixed when it is built, by the `TALLY_ENDPOINT` environment variable
 (the library's `readTallyEndpoint` reads and checks it and its `destinationFor` acts on it,
