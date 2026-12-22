@@ -1,7 +1,7 @@
 // What a receiver does with one report: docs/TALLY-CONTRACT.md § 4 as a pure function, the
-// seventeen checks in table order. It is the reference the cases are run through, and the
-// brain of the fake receiver the client's hermetic tests use. The real receiver is the Rust
-// `tally` crate in croft-stack, held to the same cases file.
+// seventeen checks in table order. It is the reference the cases are run through (version 2's
+// and version 3's), and the brain of the fake receiver the client's hermetic tests use. The
+// real receiver is the Rust `tally` crate in croft-stack, held to its own copy of the cases.
 import {
   LIMITS,
   checkContents,

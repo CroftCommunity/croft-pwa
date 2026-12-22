@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "app": "exone",
+  "origins": ["https://exone.test"],
+  "grain": "day",
+  "metrics": {
+    "page_home":    { "type": "page",  "expires": "2027-12-31", "disclosure": "That the home screen was opened" },
+    "active_place": { "type": "place", "expires": "2027-12-31", "disclosure": "That the app was used on a given day, and in which of seventeen parts of the world, taken from this device's time zone setting (never from its address)." }
+  }
+}

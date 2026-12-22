@@ -86,6 +86,35 @@ test('the region is counted once a day, from the time zone, and goes out in the 
   await expect(page.locator('[data-tally="registry:active_day"]')).toContainText('six broad regions');
 });
 
+test('the site still reports only the names it reported before contract version 3', async ({ page }) => {
+  // The library can now count a place and what the browser is, for an app that declares
+  // them. This site does not declare them yet (the receiver must know them first), so what
+  // it sends must not change: of the once-a-day names, the region and nothing else.
+  const reports: { counts: Record<string, number> }[] = [];
+  page.on('console', (msg) => {
+    const text = msg.text();
+    const at = text.indexOf('{');
+    if (text.startsWith('[tally] report') && at > 0) reports.push(JSON.parse(text.slice(at)) as { counts: Record<string, number> });
+  });
+  await page.goto('/index.html');
+  await nav(page, 'Guide').click();
+  await expect(page).toHaveURL(/user-guide\.html$/);
+  await openMetrics(page);
+  await page.locator('[data-tally="send-now"]').click();
+  await expect(page.locator('[data-tally="next-empty"]')).toBeVisible();
+
+  const names = reports.flatMap((report) => Object.keys(report.counts));
+  expect(names.length).toBeGreaterThan(3);
+  expect(names.filter((name) => name.startsWith('active_'))).toEqual(['active_day__europe']);
+  const before = /^(page_(home|guide|metrics)|nav_home__to__guide|active_day__europe|time_(load|fcp|lcp)__(le_(250|500|1000|2000|4000|8000)|gt_8000))$/;
+  expect(names.filter((name) => !before.test(name))).toEqual([]);
+  // Nothing of the new kinds is counted on the device either, or listed as counted.
+  const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+  expect(stored).not.toMatch(/active_(place|browser|engine|system|device)/);
+  await expect(page.locator('[data-tally^="registry:active_"]')).toHaveCount(1);
+  await expect(page.locator('[data-tally="registry:active_day"]')).toBeVisible();
+});
+
 test.describe('in a time zone the table does not list', () => {
   test.use({ timezoneId: 'UTC' });
   test('the region is other', async ({ page }) => {

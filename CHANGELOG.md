@@ -11,6 +11,47 @@ Contexts: site · pds-walker · tally
 
 ## 2026-12
 
+- **tally:** (2026-12-22) two sentences of the panel are reworded, for every app that mounts
+  it, so that each stays true for an app that counts the type of device and the kind of
+  browser. Under "The next report": "No ordering, no times, and nothing that names you."
+  where it said "No ordering, no times, nothing about you or this device." The note under
+  the send button now says a request carries "your browser’s own description of itself and
+  its language" (it said "your browser’s name and language"), that none of what a request
+  carries is in the report, and what the usage receiver does with each: it never reads or
+  stores the description or the language, checks the site against the app's own, and uses
+  the address only to limit reports, storing neither (it said "a receiver built to this
+  contract does not keep them"). The two elements gain `data-tally="next-whole"` and
+  `data-tally="request-note"`. Drafts for the owner; see `docs/TELEMETRY.md`.
+- **tally:** (2026-12-22) `createTally` counts the five new kinds for an app that declares
+  them. The first count of a UTC day adds one to each declared once-a-day name (region,
+  place, browser, engine, system, device) under the one day stamp the region already used,
+  and not again that day. To turn a kind on, add a name of its `type` to the registry
+  (`active_place: { type: 'place', … }` and so on); nothing else is needed. `createTally`
+  gains one option, `agent` (default: `navigator.userAgent` and `navigator.maxTouchPoints`),
+  beside `timeZone`; both are for tests. The receiver must hold the new names first, or it
+  drops them. On the day an app adds a kind, a device already counted that day counts it
+  from the next day. An app whose registry does not change sends what it sent before.
+- **site:** (2026-12-22) every page's script is 4.3K larger compressed (the home page
+  9.0K to 13.3K): the tally library now carries its table of time zones and its browser
+  rules, though this site does not use them yet. The build's per-page ceiling moves from
+  20K to 24K for it (`docs/PRACTICES.md`). Nothing the site sends or shows changes.
+- **tally:** (2026-12-22) two new pure functions, exported. `placeOf(timeZone)` gives one of
+  seventeen parts of the world for a browser's time zone setting, from a table generated
+  out of the IANA time zone database 2026f and the United Nations grouping of countries
+  (`PLACE_TABLE_RELEASE` names the release; `tools/tally-places/` holds the generator and
+  its inputs). `agentOf({ userAgent, maxTouchPoints })` gives `{ browser, engine, system,
+  device }` as one word each, with no version, by the ordered rules of the contract § 2.
+  The table adds about 9.4 KB to the library (3.7 KB compressed). Neither function is
+  called until an app declares a kind that needs it.
+- **tally:** (2026-12-22) the contract is version 3 (`docs/TALLY-CONTRACT.md`): five new
+  kinds a registry may declare, each counted once per day of use like the region. They are
+  `place` (one of seventeen parts of the world), `browser`, `engine`, `system` and `device`,
+  with no version in any of them. The library exports their lists (`PLACES`, `BROWSERS`,
+  `ENGINES`, `SYSTEMS`, `DEVICES`, `ONCE_A_DAY`, `REGISTRY_TYPES`) and `registryProblem`,
+  which says what would make a receiver refuse a registry. `expandRegistry` gives each new
+  kind its names. The report's shape and `"v": 2` are unchanged, and so is every version 2
+  case; `tests/fixtures/tally/v3/` adds cases for the new kinds. Nothing an app sends
+  changes until it declares one of them, and a receiver must know version 3 first.
 - **tally:** (2026-12-21) two wording changes in the panel, and one addition an app must
   use to get the second. (1) With no choice made, `sharingSentence` says "Sharing is on.
   This is the default; you can turn it off." (and the parallel sentence for a default of

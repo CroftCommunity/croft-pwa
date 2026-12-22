@@ -1,7 +1,8 @@
 // createTally: what an app calls. It joins the ledger, a transport and the app's own registry,
 // storage, clock and sharing switch. Nothing happens when this module is imported; every use
 // re-reads storage (plan 2026-11-29-plan-tally-core.md).
-import { addDays, checkShape, parsePeriod, periodOf, type Report, type TallyRegistry } from './contract.js';
+import { agentOf, type Agent, type AgentInput } from './agent.js';
+import { ONCE_A_DAY, addDays, checkShape, parsePeriod, periodOf, type OnceADayType, type Report, type TallyRegistry } from './contract.js';
 import {
   duePeriods,
   knownPeriods,
@@ -21,6 +22,7 @@ import {
 } from './ledger.js';
 import { storagePrefix } from './keys.js';
 import { moveFor, regionOf, timingBucket, type Arrival } from './kinds.js';
+import { placeOf } from './place.js';
 import type { Outcome, Transport } from './transport.js';
 
 /** The part of `localStorage` the library uses. */
@@ -82,8 +84,15 @@ export interface TallyOptions<R extends TallyRegistry> {
    * Without it pages are counted and moves are not.
    */
   readonly session?: StoragePort;
-  /** The browser's time zone, for the region counter. Default: what `Intl` reports. */
+  /** The browser's time zone, for the region and place counters. Default: what `Intl` reports. */
   readonly timeZone?: () => string;
+  /**
+   * The browser's own description and its touch points, for the browser, engine, system and
+   * device counters. Default: `navigator.userAgent` and `navigator.maxTouchPoints`. It is
+   * asked only when the app declares one of those four, and neither value is stored or sent:
+   * each counter gets one word (`agentOf`).
+   */
+  readonly agent?: () => AgentInput;
   /** A clock that only moves forward, in milliseconds, for `timer`. Default: `performance.now`. */
   readonly elapsed?: () => number;
 }
@@ -180,6 +189,16 @@ export function randomTicket(): string {
 
 const utcDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 
+/** What the browser says of itself; empty and no touch where there is no `navigator`. */
+function browserAgent(): AgentInput {
+  const nav = (globalThis as { navigator?: Partial<AgentInput> }).navigator;
+  return { userAgent: nav?.userAgent ?? '', maxTouchPoints: nav?.maxTouchPoints ?? 0 };
+}
+
+/** A description that says nothing: every agent word for it is the last of its list. */
+const NO_AGENT: AgentInput = { userAgent: '', maxTouchPoints: 0 };
+const ONCE_A_DAY_TYPES = Object.keys(ONCE_A_DAY) as OnceADayType[];
+
 export function createTally<const R extends TallyRegistry>(options: TallyOptions<R>): Tally<R> {
   const { registry, transport, sharing } = options;
   const now = options.now ?? (() => Date.now());
@@ -189,6 +208,7 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
   const page = options.page ?? (() => '');
   const elapsed = options.elapsed ?? (() => globalThis.performance.now());
   const timeZone = options.timeZone ?? (() => new Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const agent = options.agent ?? browserAgent;
   const prefix = storagePrefix(registry.app, options.storageName);
   const keys = {
     counts: `${prefix}:counts`,
@@ -324,17 +344,52 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
     writeCounts(record(readCounts(), { name, period: currentPeriod(), sharing: sharing(), event: { name, at: now(), page: page() } }));
   };
 
-  const region = (): string => {
-    try {
-      return regionOf(timeZone());
-    } catch {
-      return 'other';
-    }
+  /**
+   * The word each once-a-day kind is counted with, right now. The time zone and the
+   * browser's description are each read at most once, and only for a kind that needs them;
+   * one that cannot be read counts as the word for "unknown" rather than not at all.
+   */
+  const wordsOfNow = (): ((type: OnceADayType) => string) => {
+    let zone: string | undefined;
+    let seen: Agent | undefined;
+    const zoneNow = (): string => {
+      if (zone === undefined) {
+        try {
+          zone = timeZone();
+        } catch {
+          zone = '';
+        }
+      }
+      return zone;
+    };
+    const agentNow = (): Agent => {
+      if (seen === undefined) {
+        try {
+          seen = agentOf(agent());
+        } catch {
+          seen = agentOf(NO_AGENT);
+        }
+      }
+      return seen;
+    };
+    return (type) => {
+      if (type === 'region') return regionOf(zoneNow());
+      if (type === 'place') return placeOf(zoneNow());
+      return agentNow()[type];
+    };
   };
-  /** After any count: the first of a UTC day also counts the region, if the app declares one. */
+  /**
+   * After any count: the first of a UTC day also counts each once-a-day kind the app
+   * declares (region, place, browser, engine, system, device), under ONE day stamp. An
+   * app that declares none keeps no stamp. A kind declared for the first time on a day
+   * already stamped waits for the next day: an undercount, never a double count.
+   */
   const countDay = (): void => {
-    const name = Object.keys(registry.metrics).find((n) => declared(n, ['region']));
-    if (name === undefined) return;
+    const names = ONCE_A_DAY_TYPES.flatMap((type) => {
+      const name = Object.keys(registry.metrics).find((n) => declared(n, [type]));
+      return name === undefined ? [] : [[name, type] as const];
+    });
+    if (names.length === 0) return;
     // A day first counted while sharing was off stayed on the device. If sharing is on
     // later that day it is counted once more, so the day is not missing from the totals.
     const on = sharing();
@@ -342,7 +397,8 @@ export function createTally<const R extends TallyRegistry>(options: TallyOptions
     const stamp = read(keys.day);
     if (stamp === today() || (!on && stamp === kept)) return;
     write(keys.day, on ? today() : kept);
-    count(`${name}__${region()}`);
+    const wordOf = wordsOfNow();
+    for (const [name, type] of names) count(`${name}__${wordOf(type)}`);
   };
 
   // The previous page lives in the tab's own storage. When that is missing or blocked,

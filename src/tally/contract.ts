@@ -1,6 +1,7 @@
-// The tally wire contract, version 2, as data and pure functions. The words are
-// docs/TALLY-CONTRACT.md; the cases are tests/fixtures/tally/v2/fixtures.json. Nothing here
-// touches a clock, storage or the network: every date is passed in as a UTC `YYYY-MM-DD`.
+// The tally wire contract, version 3, as data and pure functions. The words are
+// docs/TALLY-CONTRACT.md; the cases are tests/fixtures/tally/v2/fixtures.json and
+// tests/fixtures/tally/v3/fixtures.json. Nothing here touches a clock, storage or the
+// network: every date is passed in as a UTC `YYYY-MM-DD`.
 
 /** The numbers of the contract (§ 4, "The numbers, with reasons"). */
 export const LIMITS = {
@@ -19,6 +20,47 @@ export const TIMING_BUCKETS = [
 
 /** The closed set of regions (§ 2). */
 export const REGIONS = ['africa', 'americas', 'asia', 'europe', 'pacific', 'other'] as const;
+
+/** The closed set of places: seventeen parts of the world (§ 2). */
+export const PLACES = [
+  'northern_america', 'central_america', 'caribbean', 'south_america',
+  'northern_europe', 'western_europe', 'southern_europe', 'eastern_europe',
+  'northern_africa', 'sub_saharan_africa',
+  'western_asia', 'central_asia', 'southern_asia', 'eastern_asia', 'south_eastern_asia',
+  'oceania', 'other',
+] as const;
+
+/** What the browser is, as four closed sets with no version in any of them (§ 2). */
+export const BROWSERS = ['chrome', 'safari', 'firefox', 'edge', 'other'] as const;
+export const ENGINES = ['chromium', 'webkit', 'gecko', 'other'] as const;
+export const SYSTEMS = ['android', 'ios', 'windows', 'macos', 'linux', 'other'] as const;
+export const DEVICES = ['phone', 'tablet', 'desktop'] as const;
+
+/**
+ * The kinds counted once per UTC day of use, each with the values its name is sent with
+ * (§ 2). A client counts them in this order.
+ */
+export const ONCE_A_DAY = {
+  region: REGIONS,
+  place: PLACES,
+  browser: BROWSERS,
+  engine: ENGINES,
+  system: SYSTEMS,
+  device: DEVICES,
+} as const;
+
+export type OnceADayType = keyof typeof ONCE_A_DAY;
+
+/** Every `type` a registry may give a name (§ 3). A receiver refuses a registry with any other. */
+export const REGISTRY_TYPES = [
+  'page', 'feature', 'timing', 'move', 'region', 'place', 'browser', 'engine', 'system', 'device',
+] as const;
+
+/** The values a name of this type is sent with, or null when it is sent as declared. */
+function valuesOf(type: string): readonly string[] | null {
+  if (type === 'timing') return TIMING_BUCKETS;
+  return Object.hasOwn(ONCE_A_DAY, type) ? ONCE_A_DAY[type as OnceADayType] : null;
+}
 
 export const NAME_RE = /^[a-z][a-z0-9]*(_[a-z0-9]+)*(__[a-z0-9]+(_[a-z0-9]+)*)*$/;
 export const TICKET_RE = /^[A-Za-z0-9_-]{22}$/;
@@ -144,19 +186,39 @@ export function periodOf(day: string, grain: Grain): string {
 
 /**
  * Every name an app may put on the wire, with the day it expires (§ 2): a timing becomes its
- * seven buckets and the region counter its six regions; everything else is sent as declared.
+ * seven buckets and each once-a-day kind its own list of values; everything else is sent as
+ * declared.
  */
 export function expandRegistry(registry: TallyRegistry): ReadonlyMap<string, string> {
-  const suffixes = (type: string): readonly string[] | null =>
-    type === 'timing' ? TIMING_BUCKETS : type === 'region' ? REGIONS : null;
   return new Map(
     Object.entries(registry.metrics).flatMap(([name, meta]) => {
-      const tails = suffixes(meta.type);
+      const tails = valuesOf(meta.type);
       return tails === null
         ? [[name, meta.expires] as const]
         : tails.map((tail) => [`${name}__${tail}`, meta.expires] as const);
     }),
   );
+}
+
+/** What is wrong with a registry: a `type`, one name, or how many names there are. */
+export interface RegistryProblem {
+  readonly problem: 'type' | 'name' | 'names';
+  /** The declared name at fault; absent when the problem is the number of names. */
+  readonly metric?: string;
+}
+
+/**
+ * The first thing about a registry's names that makes a receiver refuse to load it, or null
+ * (§ 3): a `type` the contract does not have, a name that is not legal on the wire once its
+ * values are added, or more than 512 names on the wire.
+ */
+export function registryProblem(registry: TallyRegistry): RegistryProblem | null {
+  for (const [metric, meta] of Object.entries(registry.metrics)) {
+    if (!(REGISTRY_TYPES as readonly unknown[]).includes(meta.type)) return { problem: 'type', metric };
+    const wire = valuesOf(meta.type)?.map((value) => `${metric}__${value}`) ?? [metric];
+    if (!wire.every(nameIsLegal)) return { problem: 'name', metric };
+  }
+  return expandRegistry(registry).size > LIMITS.namesPerReport ? { problem: 'names' } : null;
 }
 
 export type ShapeResult =
@@ -186,8 +248,9 @@ export function checkEnvelope(value: unknown): ShapeResult {
 const countIsWhole = (n: unknown): boolean =>
   typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= LIMITS.countMax;
 
-const nameIsLegal = (name: string): boolean =>
-  name.length <= LIMITS.nameMaxLength && NAME_RE.test(name);
+function nameIsLegal(name: string): boolean {
+  return name.length <= LIMITS.nameMaxLength && NAME_RE.test(name);
+}
 
 /** Table steps 7 to 12, in order: ticket, period, too old, future, names, counts. */
 export function checkContents(report: Report, today: string): ShapeResult {

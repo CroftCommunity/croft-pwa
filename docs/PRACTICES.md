@@ -60,10 +60,11 @@ Precache is per-asset tolerant (one miss must not brick install). `skipWaiting`
 
 Each page ships one self-contained bundle (no splitting), so its gzipped entry
 size is its JS weight. `build.mjs` prints every page's gz size and **fails the
-build** if any exceeds the per-page budget (20K gz) or the stylesheet exceeds
+build** if any exceeds the per-page budget (24K gz) or the stylesheet exceeds
 its budget (12K gz). It is a tripwire against accidental bloat, not a limbo bar —
 raise it deliberately (e.g. when the atproto module lands) rather than letting it
-drift. Lighthouse-CI (field/runtime perf) is deliberately not adopted yet: heavier
+drift. It was 20K until 2026-12-22, when the tally library's place table and browser
+rules added 4.3K gz to every page and took the largest page from 16.2K to 20.5K. Lighthouse-CI (field/runtime perf) is deliberately not adopted yet: heavier
 and flakier than a static byte budget, and the preview gives a real page to
 measure by hand when needed.
 

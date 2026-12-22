@@ -247,7 +247,11 @@ for (const p of PAGES) {
 // splitting), so its gzipped entry size IS its JS weight. A per-page ceiling
 // fails the build on accidental bloat — a tripwire, not a limbo bar. Raise it
 // deliberately (e.g. when the atproto module lands) rather than letting it drift.
-const PAGE_JS_GZ_BUDGET = 20 * 1024;
+// Raised from 20K to 24K on 2026-12-22: the tally library's place table and browser rules
+// (contract version 3) add 4.3K gz to every page, and the largest (atproto) went from
+// 16.2K to 20.5K. Every app that installs the library carries the table (plan
+// 2026-12-21-plan-tally-places-and-agents.md, decision 8).
+const PAGE_JS_GZ_BUDGET = 24 * 1024;
 const CSS_GZ_BUDGET = 12 * 1024;
 const gz = (file) => gzipSync(readFileSync(file)).length;
 

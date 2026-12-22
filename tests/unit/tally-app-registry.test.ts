@@ -17,6 +17,17 @@ describe("croft-pwa's tally registry", () => {
     expect(entries.filter(([, m]) => m.type === 'region').map(([n]) => n)).toEqual(['active_day']);
   });
 
+  it('declares none of the five kinds contract version 3 adds: the receiver must know them first', () => {
+    // Merging is deploying. Until the receiver's copy of this registry holds the new kinds,
+    // this site must send exactly what it sent before (plan
+    // 2026-12-21-plan-tally-places-and-agents.md, landing order step 5).
+    const added = ['place', 'browser', 'engine', 'system', 'device'];
+    expect(entries.filter(([, m]) => added.includes(m.type))).toEqual([]);
+    expect([...expandRegistry(REGISTRY).keys()].filter((name) => name.startsWith('active_')).sort()).toEqual([
+      'active_day__africa', 'active_day__americas', 'active_day__asia', 'active_day__europe', 'active_day__other', 'active_day__pacific',
+    ]);
+  });
+
   it('declares two moves, each between two pages it counts', () => {
     const moves = entries.filter(([, m]) => m.type === 'move').map(([n]) => n);
     expect(moves).toEqual(['nav_home__to__guide', 'nav_home__to__standards']);

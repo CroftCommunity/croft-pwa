@@ -1,11 +1,14 @@
-// Loader for the hand-written tally contract cases (tests/fixtures/tally/v2/). Shared by the
+// Loader for the hand-written tally contract cases (tests/fixtures/tally/v2/ and v3/). Shared by the
 // suite that checks the file's own structure and the suite that runs the cases. It turns a
 // case into the exact request the contract describes and nothing more: no expected value is
 // ever computed here.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export const FIXTURES_DIR = fileURLToPath(new URL('../fixtures/tally/v2', import.meta.url));
+export type FixturesVersion = 'v2' | 'v3';
+export const fixturesDir = (version: FixturesVersion): string =>
+  fileURLToPath(new URL(`../fixtures/tally/${version}`, import.meta.url));
+export const FIXTURES_DIR = fixturesDir('v2');
 
 export interface RegistryFile {
   readonly v: number;
@@ -56,20 +59,34 @@ export interface FixtureCase {
   };
 }
 
+/** Version 3 only: a registry, and whether a receiver loads it (contract § 7). */
+export interface RegistryCase {
+  readonly id: string;
+  readonly registry: { readonly file: string } | { readonly value: unknown };
+  readonly expect:
+    | { readonly ok: true; readonly names: readonly string[] }
+    | { readonly ok: false; readonly problem: string; readonly metric?: string };
+}
+
 export interface Fixtures {
   readonly registries: Record<string, RegistryRef>;
   readonly cases: readonly FixtureCase[];
+  readonly registry_cases?: readonly RegistryCase[];
   readonly client_cases: Record<string, unknown>;
 }
 
-export function loadFixtures(): Fixtures {
-  return JSON.parse(readFileSync(`${FIXTURES_DIR}/fixtures.json`, 'utf8')) as Fixtures;
+export function loadFixtures(version: FixturesVersion = 'v2'): Fixtures {
+  return JSON.parse(readFileSync(`${fixturesDir(version)}/fixtures.json`, 'utf8')) as Fixtures;
+}
+
+/** A registry file beside a version's cases, as the JSON value it holds. */
+export function readRegistryFile(file: string, version: FixturesVersion = 'v2'): RegistryFile {
+  return JSON.parse(readFileSync(`${fixturesDir(version)}/${file}`, 'utf8')) as RegistryFile;
 }
 
 /** Every registry the cases name, resolved to a full registry object keyed by app. */
-export function loadRegistries(fx: Fixtures): Record<string, RegistryFile> {
-  const read = (file: string): RegistryFile =>
-    JSON.parse(readFileSync(`${FIXTURES_DIR}/${file}`, 'utf8')) as RegistryFile;
+export function loadRegistries(fx: Fixtures, version: FixturesVersion = 'v2'): Record<string, RegistryFile> {
+  const read = (file: string): RegistryFile => readRegistryFile(file, version);
   const resolve = (name: string): RegistryFile => {
     const ref = fx.registries[name];
     if (ref === undefined) throw new Error(`fixtures name no registry \`${name}\``);

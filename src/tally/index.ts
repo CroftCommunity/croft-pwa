@@ -5,6 +5,13 @@ export {
   LIMITS,
   TIMING_BUCKETS,
   REGIONS,
+  PLACES,
+  BROWSERS,
+  ENGINES,
+  SYSTEMS,
+  DEVICES,
+  ONCE_A_DAY,
+  REGISTRY_TYPES,
   NAME_RE,
   TICKET_RE,
   addDays,
@@ -12,13 +19,19 @@ export {
   parsePeriod,
   periodOf,
   expandRegistry,
+  registryProblem,
   checkEnvelope,
   checkContents,
   checkShape,
 } from './contract.js';
-export type { Grain, TallyRegistry, Report, RefusalReason, Period, ShapeResult } from './contract.js';
+export type { Grain, TallyRegistry, Report, RefusalReason, Period, ShapeResult, OnceADayType, RegistryProblem } from './contract.js';
 export { timingBucket, regionOf, moveFor } from './kinds.js';
 export type { TimingBucket, Region, Arrival, ArrivalType, MoveInput } from './kinds.js';
+export { placeOf } from './place.js';
+export type { Place } from './place.js';
+export { PLACE_TABLE_RELEASE } from './place-table.js';
+export { agentOf } from './agent.js';
+export type { Agent, AgentInput, Browser, Engine, System, Device } from './agent.js';
 export { browserArrival, watchPage, commonTimings } from './browser.js';
 export type { PageWindow, ArrivalOptions } from './browser.js';
 export { judgeReport } from './judge.js';

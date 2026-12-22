@@ -1,0 +1,272 @@
+# Every ISO 3166 country code in zone.tab (IANA time zone database 2026f), and the one of
+# sixteen sub-regions its zones are counted under. Kept by hand.
+#
+# Source: United Nations Statistics Division, "Standard country or area codes for
+# statistical use (M49)", the overview listing at
+# https://unstats.un.org/unsd/methodology/m49/overview/ (retrieved 2026-12-22).
+# Column 4 is that listing's own sub-region, and its intermediate region where it has one.
+#
+# How a listing's group becomes column 2:
+#   - a sub-region is taken as it is (Northern Africa, Northern America, the five of Asia,
+#     the four of Europe);
+#   - Latin America and the Caribbean is taken by its intermediate region (Caribbean,
+#     Central America, South America);
+#   - Sub-Saharan Africa is one group: its Eastern, Middle, Southern and Western Africa are
+#     all sub_saharan_africa;
+#   - the Pacific is one group: Australia and New Zealand, Melanesia, Micronesia and
+#     Polynesia are all oceania.
+#
+# A "-" in column 2 means the listing gives the code no sub-region (AQ) or does not list it
+# (TW). Each such code must have a row in overrides.tsv, or the generator stops.
+# Nothing here is a judgement: where the listing speaks, this file says what it says, even
+# where that surprises (Mexico is Central America; Cyprus and Türkiye are Western Asia;
+# the United Kingdom is Northern Europe; Greenland and Bermuda are Northern America).
+#
+# code	place	name in the listing	the listing's sub-region / intermediate region
+AD	southern_europe	Andorra	Southern Europe
+AE	western_asia	United Arab Emirates	Western Asia
+AF	southern_asia	Afghanistan	Southern Asia
+AG	caribbean	Antigua and Barbuda	Latin America and the Caribbean / Caribbean
+AI	caribbean	Anguilla	Latin America and the Caribbean / Caribbean
+AL	southern_europe	Albania	Southern Europe
+AM	western_asia	Armenia	Western Asia
+AO	sub_saharan_africa	Angola	Sub-Saharan Africa / Middle Africa
+AQ	-	Antarctica	(no region in the listing)
+AR	south_america	Argentina	Latin America and the Caribbean / South America
+AS	oceania	American Samoa	Polynesia
+AT	western_europe	Austria	Western Europe
+AU	oceania	Australia	Australia and New Zealand
+AW	caribbean	Aruba	Latin America and the Caribbean / Caribbean
+AX	northern_europe	Åland Islands	Northern Europe
+AZ	western_asia	Azerbaijan	Western Asia
+BA	southern_europe	Bosnia and Herzegovina	Southern Europe
+BB	caribbean	Barbados	Latin America and the Caribbean / Caribbean
+BD	southern_asia	Bangladesh	Southern Asia
+BE	western_europe	Belgium	Western Europe
+BF	sub_saharan_africa	Burkina Faso	Sub-Saharan Africa / Western Africa
+BG	eastern_europe	Bulgaria	Eastern Europe
+BH	western_asia	Bahrain	Western Asia
+BI	sub_saharan_africa	Burundi	Sub-Saharan Africa / Eastern Africa
+BJ	sub_saharan_africa	Benin	Sub-Saharan Africa / Western Africa
+BL	caribbean	Saint Barthélemy	Latin America and the Caribbean / Caribbean
+BM	northern_america	Bermuda	Northern America
+BN	south_eastern_asia	Brunei Darussalam	South-eastern Asia
+BO	south_america	Bolivia (Plurinational State of)	Latin America and the Caribbean / South America
+BQ	caribbean	Bonaire, Sint Eustatius and Saba	Latin America and the Caribbean / Caribbean
+BR	south_america	Brazil	Latin America and the Caribbean / South America
+BS	caribbean	Bahamas	Latin America and the Caribbean / Caribbean
+BT	southern_asia	Bhutan	Southern Asia
+BW	sub_saharan_africa	Botswana	Sub-Saharan Africa / Southern Africa
+BY	eastern_europe	Belarus	Eastern Europe
+BZ	central_america	Belize	Latin America and the Caribbean / Central America
+CA	northern_america	Canada	Northern America
+CC	oceania	Cocos (Keeling) Islands	Australia and New Zealand
+CD	sub_saharan_africa	Democratic Republic of the Congo	Sub-Saharan Africa / Middle Africa
+CF	sub_saharan_africa	Central African Republic	Sub-Saharan Africa / Middle Africa
+CG	sub_saharan_africa	Congo	Sub-Saharan Africa / Middle Africa
+CH	western_europe	Switzerland	Western Europe
+CI	sub_saharan_africa	Côte d’Ivoire	Sub-Saharan Africa / Western Africa
+CK	oceania	Cook Islands	Polynesia
+CL	south_america	Chile	Latin America and the Caribbean / South America
+CM	sub_saharan_africa	Cameroon	Sub-Saharan Africa / Middle Africa
+CN	eastern_asia	China	Eastern Asia
+CO	south_america	Colombia	Latin America and the Caribbean / South America
+CR	central_america	Costa Rica	Latin America and the Caribbean / Central America
+CU	caribbean	Cuba	Latin America and the Caribbean / Caribbean
+CV	sub_saharan_africa	Cabo Verde	Sub-Saharan Africa / Western Africa
+CW	caribbean	Curaçao	Latin America and the Caribbean / Caribbean
+CX	oceania	Christmas Island	Australia and New Zealand
+CY	western_asia	Cyprus	Western Asia
+CZ	eastern_europe	Czechia	Eastern Europe
+DE	western_europe	Germany	Western Europe
+DJ	sub_saharan_africa	Djibouti	Sub-Saharan Africa / Eastern Africa
+DK	northern_europe	Denmark	Northern Europe
+DM	caribbean	Dominica	Latin America and the Caribbean / Caribbean
+DO	caribbean	Dominican Republic	Latin America and the Caribbean / Caribbean
+DZ	northern_africa	Algeria	Northern Africa
+EC	south_america	Ecuador	Latin America and the Caribbean / South America
+EE	northern_europe	Estonia	Northern Europe
+EG	northern_africa	Egypt	Northern Africa
+EH	northern_africa	Western Sahara	Northern Africa
+ER	sub_saharan_africa	Eritrea	Sub-Saharan Africa / Eastern Africa
+ES	southern_europe	Spain	Southern Europe
+ET	sub_saharan_africa	Ethiopia	Sub-Saharan Africa / Eastern Africa
+FI	northern_europe	Finland	Northern Europe
+FJ	oceania	Fiji	Melanesia
+FK	south_america	Falkland Islands (Malvinas)	Latin America and the Caribbean / South America
+FM	oceania	Micronesia (Federated States of)	Micronesia
+FO	northern_europe	Faroe Islands	Northern Europe
+FR	western_europe	France	Western Europe
+GA	sub_saharan_africa	Gabon	Sub-Saharan Africa / Middle Africa
+GB	northern_europe	United Kingdom of Great Britain and Northern Ireland	Northern Europe
+GD	caribbean	Grenada	Latin America and the Caribbean / Caribbean
+GE	western_asia	Georgia	Western Asia
+GF	south_america	French Guiana	Latin America and the Caribbean / South America
+GG	northern_europe	Guernsey	Northern Europe
+GH	sub_saharan_africa	Ghana	Sub-Saharan Africa / Western Africa
+GI	southern_europe	Gibraltar	Southern Europe
+GL	northern_america	Greenland	Northern America
+GM	sub_saharan_africa	Gambia	Sub-Saharan Africa / Western Africa
+GN	sub_saharan_africa	Guinea	Sub-Saharan Africa / Western Africa
+GP	caribbean	Guadeloupe	Latin America and the Caribbean / Caribbean
+GQ	sub_saharan_africa	Equatorial Guinea	Sub-Saharan Africa / Middle Africa
+GR	southern_europe	Greece	Southern Europe
+GS	south_america	South Georgia and the South Sandwich Islands	Latin America and the Caribbean / South America
+GT	central_america	Guatemala	Latin America and the Caribbean / Central America
+GU	oceania	Guam	Micronesia
+GW	sub_saharan_africa	Guinea-Bissau	Sub-Saharan Africa / Western Africa
+GY	south_america	Guyana	Latin America and the Caribbean / South America
+HK	eastern_asia	China, Hong Kong Special Administrative Region	Eastern Asia
+HN	central_america	Honduras	Latin America and the Caribbean / Central America
+HR	southern_europe	Croatia	Southern Europe
+HT	caribbean	Haiti	Latin America and the Caribbean / Caribbean
+HU	eastern_europe	Hungary	Eastern Europe
+ID	south_eastern_asia	Indonesia	South-eastern Asia
+IE	northern_europe	Ireland	Northern Europe
+IL	western_asia	Israel	Western Asia
+IM	northern_europe	Isle of Man	Northern Europe
+IN	southern_asia	India	Southern Asia
+IO	sub_saharan_africa	British Indian Ocean Territory	Sub-Saharan Africa / Eastern Africa
+IQ	western_asia	Iraq	Western Asia
+IR	southern_asia	Iran (Islamic Republic of)	Southern Asia
+IS	northern_europe	Iceland	Northern Europe
+IT	southern_europe	Italy	Southern Europe
+JE	northern_europe	Jersey	Northern Europe
+JM	caribbean	Jamaica	Latin America and the Caribbean / Caribbean
+JO	western_asia	Jordan	Western Asia
+JP	eastern_asia	Japan	Eastern Asia
+KE	sub_saharan_africa	Kenya	Sub-Saharan Africa / Eastern Africa
+KG	central_asia	Kyrgyzstan	Central Asia
+KH	south_eastern_asia	Cambodia	South-eastern Asia
+KI	oceania	Kiribati	Micronesia
+KM	sub_saharan_africa	Comoros	Sub-Saharan Africa / Eastern Africa
+KN	caribbean	Saint Kitts and Nevis	Latin America and the Caribbean / Caribbean
+KP	eastern_asia	Democratic People's Republic of Korea	Eastern Asia
+KR	eastern_asia	Republic of Korea	Eastern Asia
+KW	western_asia	Kuwait	Western Asia
+KY	caribbean	Cayman Islands	Latin America and the Caribbean / Caribbean
+KZ	central_asia	Kazakhstan	Central Asia
+LA	south_eastern_asia	Lao People's Democratic Republic	South-eastern Asia
+LB	western_asia	Lebanon	Western Asia
+LC	caribbean	Saint Lucia	Latin America and the Caribbean / Caribbean
+LI	western_europe	Liechtenstein	Western Europe
+LK	southern_asia	Sri Lanka	Southern Asia
+LR	sub_saharan_africa	Liberia	Sub-Saharan Africa / Western Africa
+LS	sub_saharan_africa	Lesotho	Sub-Saharan Africa / Southern Africa
+LT	northern_europe	Lithuania	Northern Europe
+LU	western_europe	Luxembourg	Western Europe
+LV	northern_europe	Latvia	Northern Europe
+LY	northern_africa	Libya	Northern Africa
+MA	northern_africa	Morocco	Northern Africa
+MC	western_europe	Monaco	Western Europe
+MD	eastern_europe	Republic of Moldova	Eastern Europe
+ME	southern_europe	Montenegro	Southern Europe
+MF	caribbean	Saint Martin (French Part)	Latin America and the Caribbean / Caribbean
+MG	sub_saharan_africa	Madagascar	Sub-Saharan Africa / Eastern Africa
+MH	oceania	Marshall Islands	Micronesia
+MK	southern_europe	North Macedonia	Southern Europe
+ML	sub_saharan_africa	Mali	Sub-Saharan Africa / Western Africa
+MM	south_eastern_asia	Myanmar	South-eastern Asia
+MN	eastern_asia	Mongolia	Eastern Asia
+MO	eastern_asia	China, Macao Special Administrative Region	Eastern Asia
+MP	oceania	Northern Mariana Islands	Micronesia
+MQ	caribbean	Martinique	Latin America and the Caribbean / Caribbean
+MR	sub_saharan_africa	Mauritania	Sub-Saharan Africa / Western Africa
+MS	caribbean	Montserrat	Latin America and the Caribbean / Caribbean
+MT	southern_europe	Malta	Southern Europe
+MU	sub_saharan_africa	Mauritius	Sub-Saharan Africa / Eastern Africa
+MV	southern_asia	Maldives	Southern Asia
+MW	sub_saharan_africa	Malawi	Sub-Saharan Africa / Eastern Africa
+MX	central_america	Mexico	Latin America and the Caribbean / Central America
+MY	south_eastern_asia	Malaysia	South-eastern Asia
+MZ	sub_saharan_africa	Mozambique	Sub-Saharan Africa / Eastern Africa
+NA	sub_saharan_africa	Namibia	Sub-Saharan Africa / Southern Africa
+NC	oceania	New Caledonia	Melanesia
+NE	sub_saharan_africa	Niger	Sub-Saharan Africa / Western Africa
+NF	oceania	Norfolk Island	Australia and New Zealand
+NG	sub_saharan_africa	Nigeria	Sub-Saharan Africa / Western Africa
+NI	central_america	Nicaragua	Latin America and the Caribbean / Central America
+NL	western_europe	Netherlands (Kingdom of the)	Western Europe
+NO	northern_europe	Norway	Northern Europe
+NP	southern_asia	Nepal	Southern Asia
+NR	oceania	Naoero	Micronesia
+NU	oceania	Niue	Polynesia
+NZ	oceania	New Zealand	Australia and New Zealand
+OM	western_asia	Oman	Western Asia
+PA	central_america	Panama	Latin America and the Caribbean / Central America
+PE	south_america	Peru	Latin America and the Caribbean / South America
+PF	oceania	French Polynesia	Polynesia
+PG	oceania	Papua New Guinea	Melanesia
+PH	south_eastern_asia	Philippines	South-eastern Asia
+PK	southern_asia	Pakistan	Southern Asia
+PL	eastern_europe	Poland	Eastern Europe
+PM	northern_america	Saint Pierre and Miquelon	Northern America
+PN	oceania	Pitcairn	Polynesia
+PR	caribbean	Puerto Rico	Latin America and the Caribbean / Caribbean
+PS	western_asia	State of Palestine	Western Asia
+PT	southern_europe	Portugal	Southern Europe
+PW	oceania	Palau	Micronesia
+PY	south_america	Paraguay	Latin America and the Caribbean / South America
+QA	western_asia	Qatar	Western Asia
+RE	sub_saharan_africa	Réunion	Sub-Saharan Africa / Eastern Africa
+RO	eastern_europe	Romania	Eastern Europe
+RS	southern_europe	Serbia	Southern Europe
+RU	eastern_europe	Russian Federation	Eastern Europe
+RW	sub_saharan_africa	Rwanda	Sub-Saharan Africa / Eastern Africa
+SA	western_asia	Saudi Arabia	Western Asia
+SB	oceania	Solomon Islands	Melanesia
+SC	sub_saharan_africa	Seychelles	Sub-Saharan Africa / Eastern Africa
+SD	northern_africa	Sudan	Northern Africa
+SE	northern_europe	Sweden	Northern Europe
+SG	south_eastern_asia	Singapore	South-eastern Asia
+SH	sub_saharan_africa	Saint Helena	Sub-Saharan Africa / Western Africa
+SI	southern_europe	Slovenia	Southern Europe
+SJ	northern_europe	Svalbard and Jan Mayen Islands	Northern Europe
+SK	eastern_europe	Slovakia	Eastern Europe
+SL	sub_saharan_africa	Sierra Leone	Sub-Saharan Africa / Western Africa
+SM	southern_europe	San Marino	Southern Europe
+SN	sub_saharan_africa	Senegal	Sub-Saharan Africa / Western Africa
+SO	sub_saharan_africa	Somalia	Sub-Saharan Africa / Eastern Africa
+SR	south_america	Suriname	Latin America and the Caribbean / South America
+SS	sub_saharan_africa	South Sudan	Sub-Saharan Africa / Eastern Africa
+ST	sub_saharan_africa	Sao Tome and Principe	Sub-Saharan Africa / Middle Africa
+SV	central_america	El Salvador	Latin America and the Caribbean / Central America
+SX	caribbean	Sint Maarten (Dutch part)	Latin America and the Caribbean / Caribbean
+SY	western_asia	Syrian Arab Republic	Western Asia
+SZ	sub_saharan_africa	Eswatini	Sub-Saharan Africa / Southern Africa
+TC	caribbean	Turks and Caicos Islands	Latin America and the Caribbean / Caribbean
+TD	sub_saharan_africa	Chad	Sub-Saharan Africa / Middle Africa
+TF	sub_saharan_africa	French Southern Territories	Sub-Saharan Africa / Eastern Africa
+TG	sub_saharan_africa	Togo	Sub-Saharan Africa / Western Africa
+TH	south_eastern_asia	Thailand	South-eastern Asia
+TJ	central_asia	Tajikistan	Central Asia
+TK	oceania	Tokelau	Polynesia
+TL	south_eastern_asia	Timor-Leste	South-eastern Asia
+TM	central_asia	Turkmenistan	Central Asia
+TN	northern_africa	Tunisia	Northern Africa
+TO	oceania	Tonga	Polynesia
+TR	western_asia	Türkiye	Western Asia
+TT	caribbean	Trinidad and Tobago	Latin America and the Caribbean / Caribbean
+TV	oceania	Tuvalu	Polynesia
+TW	-		(not in the listing)
+TZ	sub_saharan_africa	United Republic of Tanzania	Sub-Saharan Africa / Eastern Africa
+UA	eastern_europe	Ukraine	Eastern Europe
+UG	sub_saharan_africa	Uganda	Sub-Saharan Africa / Eastern Africa
+UM	oceania	United States Minor Outlying Islands	Micronesia
+US	northern_america	United States of America	Northern America
+UY	south_america	Uruguay	Latin America and the Caribbean / South America
+UZ	central_asia	Uzbekistan	Central Asia
+VA	southern_europe	Holy See	Southern Europe
+VC	caribbean	Saint Vincent and the Grenadines	Latin America and the Caribbean / Caribbean
+VE	south_america	Venezuela (Bolivarian Republic of)	Latin America and the Caribbean / South America
+VG	caribbean	British Virgin Islands	Latin America and the Caribbean / Caribbean
+VI	caribbean	United States Virgin Islands	Latin America and the Caribbean / Caribbean
+VN	south_eastern_asia	Viet Nam	South-eastern Asia
+VU	oceania	Vanuatu	Melanesia
+WF	oceania	Wallis and Futuna Islands	Polynesia
+WS	oceania	Samoa	Polynesia
+YE	western_asia	Yemen	Western Asia
+YT	sub_saharan_africa	Mayotte	Sub-Saharan Africa / Eastern Africa
+ZA	sub_saharan_africa	South Africa	Sub-Saharan Africa / Southern Africa
+ZM	sub_saharan_africa	Zambia	Sub-Saharan Africa / Eastern Africa
+ZW	sub_saharan_africa	Zimbabwe	Sub-Saharan Africa / Eastern Africa
