@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { packedFiles } from './packed-files';
+import { PACKED_OUTSIDE_LIB, packedFiles } from './packed-files';
 
 // The package boundary of croft-pwa/pds-walker (plan 2026-09-08 § Phase 1c, SHARED-CODE.md
 // rule 2: the repo root is the package). Every later pds-walker-*.test.ts imports through the
@@ -26,11 +26,9 @@ describe('croft-pwa/pds-walker — the export path', () => {
     expect(out.trim()).toBe('ok');
   });
 
-  it('packs only the built library plus package.json, README and LICENSE', () => {
+  it('packs only the built library, the two shared tools, package.json, README and LICENSE', () => {
     const paths = packedFiles(root);
-    const allowedTop = new Set(['package.json', 'README.md', 'LICENSE']);
-    const offenders = paths.filter((p) => !allowedTop.has(p) && !p.startsWith('lib/'));
-    expect(offenders).toEqual([]);
+    expect(paths.filter((p) => !p.startsWith('lib/'))).toEqual(PACKED_OUTSIDE_LIB);
     expect(paths).toContain('lib/pds-walker/index.js');
     expect(paths).toContain('lib/pds-walker/index.d.ts');
   });

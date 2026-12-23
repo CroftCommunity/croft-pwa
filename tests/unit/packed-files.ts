@@ -11,3 +11,8 @@ export function packedFiles(root: string): string[] {
   const parsed = JSON.parse(out) as Array<{ files: Array<{ path: string }> }>;
   return (parsed[0]?.files ?? []).map((f) => f.path).sort();
 }
+
+// Every packed file outside `lib/`. The two tools are the publish script and the test server:
+// a site on this pattern runs them from the package instead of keeping its own copy
+// (docs/PREVIEWS.md § "Using this from another site").
+export const PACKED_OUTSIDE_LIB = ['LICENSE', 'README.md', 'package.json', 'scripts/pages-deploy.sh', 'tools/serve.mjs'];

@@ -15,7 +15,9 @@
     "./tally/panel.css": "./lib/tally/panel.css"
   },
   "files": [
-    "lib"
+    "lib",
+    "scripts/pages-deploy.sh",
+    "tools/serve.mjs"
   ],
   "license": "AGPL-3.0-or-later",
   "description": "A meta-site on building Croft SPA/PWAs: the standards and their reference implementation in one repo, built to the standards it documents.",
