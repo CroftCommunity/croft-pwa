@@ -222,12 +222,34 @@ Three things worth taking from it:
 - **A stall is not an error.** The step never failed; it just stopped making
   progress. Anything you build to recover from this — a retry, an alert — has to
   bound *time*, not just catch a non-zero exit. `fun`'s fix wraps each attempt in
-  `timeout 300` before retrying, because a bare retry loop would have sat in the
+  `timeout` before retrying, because a bare retry loop would have sat in the
   same hung download.
 - **The job timeout is the wrong granularity for recovery, and the right one for
   safety.** It stopped the waste, but it also threw away two passing jobs and a
   successful build. Step-level bounds are what let a run survive; the job-level
   one is what stops a bad day becoming an expensive one. Have both.
+
+**A retry has to stop what the last attempt left running** (`fun`, 2026-12-22).
+`timeout` ended `npx`, but not the `apt-get` that npx had started under sudo. That
+one kept the package lock, so attempts 2 and 3 failed on it at once: three shards
+went red with a retry in place that had never retried anything. The shape that
+works (`fun` `deploy.yml`, "Install Playwright browsers"):
+
+```bash
+for attempt in 1 2 3 4 5 6; do
+  if timeout 150 npx playwright install --with-deps "$BROWSER"; then exit 0; fi
+  echo "::warning::playwright install attempt $attempt failed or stalled; retrying"
+  sudo pkill -x apt-get || true   # timeout stopped npx, not the apt-get it started
+  sleep 10
+  sudo dpkg --configure -a        # finish anything it was part way through
+done
+echo "::error::playwright install failed six times"
+exit 1
+```
+
+Many short attempts beat a few long ones. That mirror gave data at the start of an
+attempt and then stalled, and apt keeps what it has fetched, so each attempt goes on
+from the last. Keep the sum of the attempts under the job's own timeout.
 
 The lesson is not "raise the timeout". It is that a green `rust` and a green
 `build` were discarded because an unrelated Ubuntu mirror was slow, and the only
@@ -398,7 +420,8 @@ libraries they need. Cache what you can and bound what you cannot.
   runner every time, and nothing you cache in the Playwright directory changes
   that. It is seconds when the mirror is healthy and unbounded when it is not —
   see rule 7's incident, where it stalled 4.5 minutes and took a whole run with
-  it. Wrap each attempt in `timeout` and retry it.
+  it. Wrap each attempt in `timeout`, stop the `apt-get` it leaves behind, and retry
+  (rule 7 has the shape).
 
 Worth being precise about which half is which: it is easy to look at a stalled
 `playwright install` and conclude the browsers are not cached, when they are and

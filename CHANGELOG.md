@@ -11,6 +11,9 @@ Contexts: site · pds-walker · tally
 
 ## 2026-12
 
+- **site:** (2026-12-22) `docs/CI.md` rule 7 says how to retry a browser install for real: stop
+  the `apt-get` the timed-out attempt leaves behind, and prefer many short attempts. From
+  three fun shards that went red with a retry already in place.
 - **tally:** (2026-12-22) on the usage panel "Turn sharing off" is now the button that stands
   out (`classes.primaryButton`), as the roadmap asks. "Send now" had that place; it and
   "Turn sharing on" are ordinary buttons. The Metrics page changes with it. An app takes the
