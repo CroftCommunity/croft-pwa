@@ -30,6 +30,18 @@ reference, nav href, the manifest scope, and the service-worker registration are
 "Relative paths"). The build guard and `tests/e2e/subpath.spec.ts` enforce this,
 so a preview can't silently break.
 
+## Using this from another site
+
+The publish script and the small test server are in the package, so a site that pins
+`croft-pwa` runs them from there and keeps no copy:
+
+```
+bash node_modules/croft-pwa/scripts/pages-deploy.sh root dist "deploy <sha> to Pages"
+node node_modules/croft-pwa/tools/serve.mjs dist 4173
+```
+
+The teardown step needs the package too, so that job runs `npm ci` before it removes a preview.
+
 ## Agents: the workflow_dispatch path
 
 GitHub does **not** start `pull_request`-triggered workflows for a PR opened by a

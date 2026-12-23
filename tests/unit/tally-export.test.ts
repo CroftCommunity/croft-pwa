@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { packedFiles } from './packed-files';
+import { PACKED_OUTSIDE_LIB, packedFiles } from './packed-files';
 
 // The package boundary of croft-pwa/tally (SHARED-CODE.md rule 2: the repo root is the
 // package). The other tally suites import through this path too; this file alone proves the
@@ -31,8 +31,7 @@ describe('croft-pwa/tally — the export path', () => {
 
   it('packs the built library and nothing of the site', () => {
     const paths = packedFiles(root);
-    const allowedTop = new Set(['package.json', 'README.md', 'LICENSE']);
-    expect(paths.filter((p) => !allowedTop.has(p) && !p.startsWith('lib/'))).toEqual([]);
+    expect(paths.filter((p) => !p.startsWith('lib/'))).toEqual(PACKED_OUTSIDE_LIB);
     expect(paths).toContain('lib/tally/index.js');
     expect(paths).toContain('lib/tally/index.d.ts');
     // Exactly the library's modules: nothing of croft-pwa's own registry, switch or pages.

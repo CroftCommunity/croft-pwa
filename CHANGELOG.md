@@ -11,6 +11,10 @@ Contexts: site · pds-walker · tally
 
 ## 2026-12
 
+- **site:** (2026-12-23) the package also carries `scripts/pages-deploy.sh` and
+  `tools/serve.mjs`, so another site can run the publish script and the test server from its
+  pinned copy of croft-pwa instead of keeping its own. Both are unchanged. The publish script
+  has tests for the first time. `docs/PREVIEWS.md` § Using this from another site.
 - **site:** (2026-12-22) `docs/DESIGN.md` § Copy says when *Sign in with Bluesky* is allowed:
   on a button that goes straight to Bluesky's own sign-in page, never as a heading. The
   survey row for forage describes its current sign-in card.
