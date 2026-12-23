@@ -272,7 +272,11 @@ implements it in plain ESM, this repo in TypeScript):
   many — naming it as the category is the misunderstanding the sheet exists to correct).
   Owner wording, 2026-08-29. Retired phrasings, all harvested from live repos that day:
   *Sign in with your PDS*, *Choose your server*, *Another server*, *any atproto server*,
-  *Sign in with Bluesky*, *your Bluesky handle*. The workspace audit (check 45) flags them.
+  *Sign in with Bluesky*, *your Bluesky handle*. The workspace audit (check 45) flags them,
+  except *Sign in with Bluesky*, which has one allowed use: on a **button that goes
+  straight to Bluesky's own sign-in page** it names a destination, not the category. It is
+  still retired as a heading, and on a control that leads anywhere else; the audit cannot
+  tell those apart, so a reviewer has to.
 - **The gloss, verbatim:** *"A Personal Data Server provider in the open social
   Atmosphere."* It is exported as `ATMO_GLOSS` and asserted by test, so the definition
   cannot drift between repos.
@@ -318,7 +322,7 @@ within a day; each row below names the landing that closed it.
 | Repo | Container | Provider choice | Create | Noun today | Meets § Flows › Sign in |
 |---|---|---|---|---|---|
 | **croft-pwa** (this) | native `<dialog>` sheet on `atproto.html` | registry (4) + handle | yes (`prompt=create`) | atmo provider | **yes** — reference |
-| **forage** | native `<dialog>` sheet + sidebar card + masthead one-tap | registry (`js/auth/hosts.js`, 4) + handle | yes | atmo provider | **yes** — PR #15 merged 2026-08-30 (`cf0f7aa`) |
+| **forage** | native `<dialog>` sheet + sidebar card (*Sign in with Bluesky* goes straight to bsky.social; *Another provider* opens the sheet at its handle field) + masthead one-tap | registry (`js/auth/hosts.js`, 4) + handle, asked for only in the sheet | yes, in the sheet | atmo provider | **yes** — PR #15 merged 2026-08-30 (`cf0f7aa`); the card's heading and its two buttons since 2026-12-22 (PR #99, `4b2f061`) |
 | **bluebird** | the workspace sheet, opened from `patrol.html` and the feed banner | registry + handle | yes | atmo provider | **yes, except one signed-out hint** — the sheet landed 2026-08-29 (`d9215d5`, "choose your atmo provider"); `src/sponsor.ts` still says *Sign in with Bluesky above to publish this record to your PDS.* (tracked in bluebird's `TODO.md`) |
 | **arecipe** | dedicated `signin.html` page | registry + handle | yes | atmo provider | **yes** — landed 2026-08-29 (`d4af842`, "choose your atmo provider"; arecipe `TODO.md` marks it done 2026-08-30). The page container is a legitimate variant; the sheet is an exception, not a mandate |
 | **greetings_site** | sign-in view on the create flow | registry + handle | yes | atmo provider | **yes** — landed 2026-08-29 (`ad43125`, "choose your atmo provider"). Not in the original survey; check 45 found it on its first run, which is the argument for a check over a survey |
