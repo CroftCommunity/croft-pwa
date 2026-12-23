@@ -65,11 +65,18 @@ deploy:
   concurrency:
     group: gh-pages          # every writer of the gh-pages branch, serialized
     cancel-in-progress: false  # never abandon a half-finished push
+    queue: max                 # and never drop one that is still waiting
 ```
 
 `cancel-in-progress: false` is deliberate here: the deploy and the per-PR preview
 workflow both `git push` to `gh-pages`, and cancelling one mid-push is how that
 branch gets corrupted.
+
+`queue: max` covers the runs that have not started. Without it GitHub keeps only one waiting
+run per group and cancels it when another arrives, so a preview can cancel a waiting
+production publish: the merge is green, the run says "cancelled", and the site does not
+change. *Seen 2026-12-04 in arecipe:* a waiting preview was cancelled nine seconds after it
+was asked for. With it, up to 100 wait and run in order.
 
 ## 5. Least privilege, elevated per job
 
@@ -367,7 +374,7 @@ supply-chain gate that installs an unverified binary is not one.
 - [ ] `on:` includes `pull_request`
 - [ ] the publish job has `needs:` on the gate
 - [ ] the publish job has `if: github.ref == 'refs/heads/main'`
-- [ ] `concurrency` cannot let a PR cancel a production deploy
+- [ ] `concurrency` cannot let a PR cancel a production deploy, running or waiting (`queue: max`)
 - [ ] `permissions:` is read-only at workflow level, elevated only where needed
 - [ ] one gate command, identical locally and in CI
 - [ ] every toolchain the gate uses is pinned in-repo, and resolved explicitly

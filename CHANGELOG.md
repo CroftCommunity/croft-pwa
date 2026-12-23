@@ -11,6 +11,9 @@ Contexts: site · pds-walker · tally
 
 ## 2026-12
 
+- **site:** (2026-12-23) a publish that is waiting for another to finish is no longer cancelled
+  when a third arrives (`queue: max` on both writers of `gh-pages`). `docs/CI.md` § 4 has the
+  reason; a site with its own publish job needs the same line.
 - **site:** (2026-12-23) the package also carries `scripts/pages-deploy.sh` and
   `tools/serve.mjs`, so another site can run the publish script and the test server from its
   pinned copy of croft-pwa instead of keeping its own. Both are unchanged. The publish script
