@@ -11,6 +11,9 @@ Contexts: site · pds-walker · tally
 
 ## 2026-12
 
+- **site:** (2026-12-22) `docs/DESIGN.md` § Copy says when *Sign in with Bluesky* is allowed:
+  on a button that goes straight to Bluesky's own sign-in page, never as a heading. The
+  survey row for forage describes its current sign-in card.
 - **site:** (2026-12-22) `docs/CI.md` rule 7 says how to retry a browser install for real: stop
   the `apt-get` the timed-out attempt leaves behind, and prefer many short attempts. From
   three fun shards that went red with a retry already in place.
