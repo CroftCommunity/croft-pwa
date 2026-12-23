@@ -167,3 +167,13 @@ decision: Chromium reports `America/Coral_Harbour` for a device set to Atikokan 
 the database keeps that name only as a link to `America/Panama`, and so it is counted as
 `central_america`. Changing it is a row in `tools/tally-places/overrides.tsv`, which is the
 owner's to add (the generator would need to take a zone name there, not only a country).
+
+## 6. Put the stylesheet's hash in its file name
+
+`build.mjs` links `styles.css?v=<version>` with an integrity hash. GitHub's cache ignores what
+follows the `?` (measured 2026-12-23: an address never asked for came back with the same request
+id and age as the plain one). So for up to ten minutes after a publish that changes the styles, a
+new page can be handed the old stylesheet, refuse it, and show unstyled. The scripts are safe:
+their hash is in the file name. **Shape:** emit `styles-<hash>.css`, link that, precache that.
+croft.ing's build does it from the start (crofting_site `plans/2026-12-23-plan-site-build.md`).
+arecipe is unaudited.
